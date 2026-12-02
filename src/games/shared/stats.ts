@@ -6,6 +6,7 @@ export interface GameStats {
   plays: number;
   wins: number;
   best: number | null;
+  time: number | null;
 }
 
 type Store = Record<string, GameStats>;
@@ -13,7 +14,7 @@ type Store = Record<string, GameStats>;
 const KEY = 'stats';
 
 export function blankStats(): GameStats {
-  return { plays: 0, wins: 0, best: null };
+  return { plays: 0, wins: 0, best: null, time: null };
 }
 
 function normalize(value: unknown): GameStats {
@@ -23,6 +24,7 @@ function normalize(value: unknown): GameStats {
     plays: typeof row.plays === 'number' && row.plays > 0 ? Math.floor(row.plays) : 0,
     wins: typeof row.wins === 'number' && row.wins > 0 ? Math.floor(row.wins) : 0,
     best: typeof row.best === 'number' && Number.isFinite(row.best) ? row.best : null,
+    time: typeof row.time === 'number' && Number.isFinite(row.time) ? row.time : null,
   };
 }
 
@@ -51,7 +53,7 @@ function persist(store: Store): void {
 
 export function commit(
   slug: string,
-  patch: { play?: boolean; win?: boolean; score?: number; goal?: 'high' | 'low' },
+  patch: { play?: boolean; win?: boolean; score?: number; goal?: 'high' | 'low'; time?: number },
 ): GameStats {
   const store = allStats();
   const current = store[slug] ?? blankStats();
@@ -60,6 +62,9 @@ export function commit(
   if (typeof patch.score === 'number' && Number.isFinite(patch.score) && patch.goal) {
     if (current.best === null) current.best = patch.score;
     else current.best = patch.goal === 'low' ? Math.min(current.best, patch.score) : Math.max(current.best, patch.score);
+  }
+  if (typeof patch.time === 'number' && Number.isFinite(patch.time)) {
+    current.time = current.time === null ? patch.time : Math.min(current.time, patch.time);
   }
   store[slug] = current;
   persist(store);
@@ -74,6 +79,7 @@ export function formatCard(stats: GameStats, scoreType: ScoreType, scoreLabel: s
 
 export function formatRecord(stats: GameStats, scoreType: ScoreType, scoreLabel: string): string {
   const base = `プレイ ${stats.plays}　勝利 ${stats.wins}`;
-  if (scoreType === 'wins') return base;
-  return `${base}　${formatCard(stats, scoreType, scoreLabel)}`;
+  const score = scoreType === 'wins' ? '' : `　${formatCard(stats, scoreType, scoreLabel)}`;
+  const time = stats.time === null ? '' : `　タイム ${stats.time}秒`;
+  return `${base}${score}${time}`;
 }

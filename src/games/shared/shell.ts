@@ -130,7 +130,7 @@ export function showResult(options: { heading: string; detail: string; onAgain: 
   panel.append(heading, detail, actions);
 }
 
-export function saveResult(patch: { win?: boolean; score?: number; goal?: 'high' | 'low' }): void {
+export function saveResult(patch: { win?: boolean; score?: number; goal?: 'high' | 'low'; time?: number }): void {
   const meta = rootMeta();
   if (!meta.slug) return;
   commit(meta.slug, { play: true, ...patch, goal: patch.goal ?? (meta.scoreType === 'wins' ? undefined : meta.scoreType) });

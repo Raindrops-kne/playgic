@@ -17,6 +17,22 @@ import ChineseCheckers from '../../components/games/ChineseCheckers.astro';
 import DotsAndBoxes from '../../components/games/DotsAndBoxes.astro';
 import Gomoku from '../../components/games/Gomoku.astro';
 import Hex from '../../components/games/Hex.astro';
+import Game2048 from '../../components/games/Game2048.astro';
+import Sudoku from '../../components/games/Sudoku.astro';
+import Nonogram from '../../components/games/Nonogram.astro';
+import Make10 from '../../components/games/Make10.astro';
+import LightsOut from '../../components/games/LightsOut.astro';
+import Minesweeper from '../../components/games/Minesweeper.astro';
+import FifteenPuzzle from '../../components/games/FifteenPuzzle.astro';
+import Nim from '../../components/games/Nim.astro';
+import Blackjack from '../../components/games/Blackjack.astro';
+import HighLow from '../../components/games/HighLow.astro';
+import Solitaire from '../../components/games/Solitaire.astro';
+import MemoryMatch from '../../components/games/MemoryMatch.astro';
+import ShisenSho from '../../components/games/ShisenSho.astro';
+import Reflex from '../../components/games/Reflex.astro';
+import Digit from '../../components/games/Digit.astro';
+import Sequence from '../../components/games/Sequence.astro';
 
 export function getStaticPaths() {
   return GAMES.map((game) => ({ params: { slug: game.slug }, props: { slug: game.slug } }));
@@ -120,4 +136,20 @@ const jsonLd = JSON.stringify({
   {slug === 'dots-and-boxes' && <DotsAndBoxes />}
   {slug === 'gomoku' && <Gomoku />}
   {slug === 'hex' && <Hex />}
+  {slug === '2048' && <Game2048 />}
+  {slug === 'sudoku' && <Sudoku />}
+  {slug === 'nonogram' && <Nonogram />}
+  {slug === 'make-10' && <Make10 />}
+  {slug === 'lights-out' && <LightsOut />}
+  {slug === 'minesweeper' && <Minesweeper />}
+  {slug === 'fifteen-puzzle' && <FifteenPuzzle />}
+  {slug === 'nim' && <Nim />}
+  {slug === 'blackjack' && <Blackjack />}
+  {slug === 'high-low' && <HighLow />}
+  {slug === 'solitaire' && <Solitaire />}
+  {slug === 'memory-match' && <MemoryMatch />}
+  {slug === 'shisen-sho' && <ShisenSho />}
+  {slug === 'reflex' && <Reflex />}
+  {slug === 'digit' && <Digit />}
+  {slug === 'sequence' && <Sequence />}
 </BaseLayout>
