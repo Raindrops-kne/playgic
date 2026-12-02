@@ -1,140 +1,202 @@
-# astro-micro-starter システム現状
+# Playgic システム現状
 
-最終更新: 2026-12-02
+最終更新: 2026-12-03
 
-量産用の静的サイト土台。公開用の記事は未収録で、トップには数値と比較の見本だけがある。公開 URL は未設定で、`astro.config.mjs` は `PUBLIC_SITE_URL` が無いとき `https://example.com` を使う。
+世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は未設定で、`astro.config.mjs` は `PUBLIC_SITE_URL` が無いとき `https://example.com` を使う。`public/robots.txt` の Sitemap も `https://example.com/sitemap-index.xml` のまま。
 
 ## 画面
 
-- `/` … サイト名、タグライン、説明、保存接頭辞、数値とスライダーのサンプル。スライダーの値は2倍にしてその場で表示する。その下に3本の比較バーがある。広告枠とおすすめ商品の挿入位置がある。初期状態ではどちらも要素を出さない。
-- `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。
+- `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、16件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。記憶・反射は収録 0 件で「該当するゲームはまだありません。」
+- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。対戦ゲームは「VS AI」とローカル対戦を切り替えられる。ルールは折りたたみの1行。終了時に「もう一度遊ぶ」と「結果をコピー」。各ページに title、description、OGP、`VideoGame` の JSON-LD。
+- `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。フッターには Bodic（`https://diet-tools.pages.dev`）と Knowgic（`https://knowgic.pages.dev`）もある。
 
-## データ
+広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
 
-- `src/data/site.ts` … `Starter`、タグライン、説明、テーマカラー `#0f766e`、`STORAGE_PREFIX` `starter_`
-- `src/data/recommendations.ts` … 商品1件。URL は空文字。`http` / `https` のリンクが1つも無い商品は表示しない。
-- `src/data/entries/reference.json` 2件、`notes.json` 1件。計3件のプレースホルダー。カテゴリは `reference` と `notes`。各件は `slug`、`category`、`title`、`summary`、`body`、`tags`、`sourceTitle`、`sourceUrl`。画面には出さない。
+## 収録ゲーム（16）
+
+メタデータは `src/data/games.ts`。ロジックは `src/games/<slug>/logic.ts`、画面は同ディレクトリの `ui.ts`、ページへの取り付けは `src/components/games/*.astro`。
+
+| slug | タイトル | カテゴリ | 原産 | 記録 |
+| --- | --- | --- | --- | --- |
+| `yahtzee` | ヤッツィー | ダイス＆カード | 米国・北欧 | 最高点 |
+| `number-match` | マッチングナンバーズ | 数字・パズル | 欧州 | 最高点 |
+| `mancala` | マンカラ | ボードゲーム | アフリカ・中東 | 勝利 |
+| `ludo` | ルドー | ボードゲーム | インド・英国 | 勝利 |
+| `shut-the-box` | シャット・ザ・ボックス | ダイス＆カード | 英国 | 最少残点 |
+| `nine-mens-morris` | ナイン・メンズ・モリス | ボードゲーム | 古代ローマ | 勝利 |
+| `reversi` | リバーシ | ボードゲーム | 英国 | 勝利 |
+| `connect-4` | 四目並べ | ボードゲーム | 米国・欧州 | 勝利 |
+| `farkle` | ファーケル | ダイス＆カード | 中世欧州 | 勝利 |
+| `pig` | ピッグ・ダイス | ダイス＆カード | 米国 | 勝利 |
+| `generala` | ジェネララ | ダイス＆カード | 南米 | 最高点 |
+| `backgammon` | バックギャモン | ボードゲーム | 古代メソポタミア | 勝利 |
+| `chinese-checkers` | チャイニーズチェッカー | ボードゲーム | ドイツ | 勝利 |
+| `dots-and-boxes` | ドット＆ボックス | ボードゲーム | フランス | 勝利 |
+| `gomoku` | 五目並べ | ボードゲーム | 東アジア | 勝利 |
+| `hex` | ヘックス | ボードゲーム | デンマーク・米国 | 勝利 |
+
+マッチングナンバーズ以外は VS AI と、1台での交互プレイに対応する。ルドーのローカル対戦は 2人・3人・4人を選べ、VS AI は赤が人間の4人戦。五目並べは連珠の禁手なし。バックギャモンにダブリングキューブは無い。
 
 ## 保存
 
-- 画面は初期状態で `localStorage` に書き込まない。
-- `src/utils/addons/storage.ts` のキーは、呼び出し側の接頭辞（初期値 `starter_`）に名前を足したもの。バックアップは `^接頭辞[a-z0-9_]+$` だけを対象にする。
-- `src/utils/addons/progress.ts` は、呼び出し側が使ったときだけ `starter_seen_ids` と `starter_favorite_ids` に id の配列を書く。連続日数は保存しない。日付の計算だけを返す。
+- キーは `playgic_stats`（接頭辞 `playgic_` + `stats`）。値は slug ごとの `{ plays, wins, best }`。
+- 読み書きは `src/games/shared/stats.ts`。更新時に `playgic-stats` を発火し、ヘッダーのモーダルとカードが追従する。
+- 勝利数は、VS AI では人間（先手・赤・席 0）の勝ち、ローカル対戦でも席 0 の勝ちを数える。終局時にプレイ回数を 1 増やす。マッチングナンバーズは得点が付いた時点でプレイと最高点を更新する。
+- `src/utils/addons/storage.ts` のバックアップ対象は `^playgic_[a-z0-9_]+$`。
 
-## 広告
+## 新規ゲームの追加
 
-- `src/components/AdSlot.astro` は `slotId` を受ける。`PUBLIC_ENABLE_ADS` が `"true"` でないとき、要素を出さない。
-- トップの解説相当の位置に `slotId="home"` を置いている。タグ本体は未挿入。
-- アクセス解析タグはレイアウトに入っていない。
+1. `src/data/games.ts` の `GAMES` に `slug`、`title`、`englishTitle`、`origin`、`category`、`players`、`playTime`、`tagline`、`scoreType`、`scoreLabel`、`rule`、`versus`、`localLabel`、`description`、`playersMin`、`playersMax`、`genre` を足す。
+2. `src/games/<slug>/logic.ts` と、`mount` を出す `ui.ts` を追加する。
+3. `src/components/games/<Name>.astro` で `boot(mount)` を呼ぶ。
+4. `src/pages/games/[slug].astro` に import と `{slug === '<slug>' && <Name />}` を足す。`getStaticPaths` は `GAMES` を読むので、パスの配列は手で増やさない。
+5. 必要なら `src/games/<slug>/logic.test.ts` を足す。`npm test` と `npm run build` を通す。
+
+第2弾で 16 本足して 32 本になっても、絞り込みと検索は同じタブと入力欄のまま動く。
+
+## テスト
+
+- `npm test` は `src/**/*.test.ts`。ヤッツィーの役、マッチングナンバーズのペア接続、マンカラの種まきと横取り、ファーケルの役、ヘックスの連結に加え、ルドー、バックギャモン、チャイニーズチェッカー、ナイン・メンズ・モリス、カタログ（16 slug と各 `mount`）のテストがある。
+- 既存の `src/utils/__tests__/` も対象のまま。
+
+## データ
+
+- `src/data/site.ts` … `Playgic`、タグライン「紙面のように遊ぶ、世界のゲーム」、テーマカラー `#FAF8F5`、`STORAGE_PREFIX` `playgic_`
+- `src/data/recommendations.ts` と `src/data/entries/` はスターターの見本のまま。画面には出さない。
 
 ## 収集
 
-- `scripts/auto_collect.py` のモードは `fetch`、`format`、`merge`、`all`。既定の件数は 3。
-- カテゴリ、検索語、Wikipedia の URL、User-Agent、モデル名、類似度、出力先は `scripts/collect.config.json`。本文の型、文字数、Gemini に渡す JSON Schema は `scripts/content.schema.json`。プロンプトは `scripts/collect.prompt.txt`。
-- 初期カテゴリは `reference`（`reference.json`、接頭辞 `ref`、検索語 `メートル` と `暦`）と `notes`（`notes.json`、接頭辞 `note`、検索語 `記号` と `単位系`）。
-- `fetch` は設定された Wikipedia の Action API と REST Summary API から一次情報と出典 URL を集め、`data-staging/raw_sources.json` に保存する。既存の `title`、出典記事名、`sourceUrl` と重なるものは捨てる。リクエスト間隔は 1 秒以上。
-- `format` は `.env` の `GEMINI_API_KEY` と `gemini-2.5-flash` の structured output で、`content.schema.json` の形の JSON を `data-staging/candidates.json` に書く。`slug`、`sourceTitle`、`sourceUrl` はモデル出力のあとで付与する。キーが空、または `your_api_key_here` のときはマージせず終了する。
-- `merge` は `slug` の重複、`title` の包含とバイグラム類似度 0.75 以上、スキーマの必須項目・文字数・`https` の出典を通し、合格したものだけを `src/data/entries/` のカテゴリ別 JSON へ追記する。不合格はスキップする。
-- npm script は `collect:fetch`、`collect:format`、`collect:merge`、`collect:all`。どれも `python scripts/auto_collect.py` を呼ぶ。依存パッケージは `scripts/requirements.txt`（`requests`、`google-genai`、`python-dotenv`）。
-- `.github/workflows/auto-collect.yml` は `workflow_dispatch` だけが有効。`schedule` の cron はコメントアウトしてある。手動実行の `count` の既定は 3。秘密情報 `GEMINI_API_KEY` を渡し、`python scripts/auto_collect.py --mode all` を実行する。`src/data/` か `docs/system-state.md` に差分があるときだけ `npm test` と `npm run build` を通し、両方成功した場合に `github-actions[bot]` が `src/data` と `docs/system-state.md` をコミットして push する。差分が無いとき、またはテストかビルドが失敗したときはコミットしない。
+- `scripts/auto_collect.py` のモードは `fetch`、`format`、`merge`、`all`。既定の件数は 3。Playgic のゲームページはこのパイプラインを使わない。
+- カテゴリ、検索語、Wikipedia の URL、User-Agent、モデル名、類似度、出力先は `scripts/collect.config.json`。本文の型は `scripts/content.schema.json`。プロンプトは `scripts/collect.prompt.txt`。
+- 初期カテゴリは `reference` と `notes`。`src/data/entries/` はプレースホルダーのまま。
+- npm script は `collect:fetch`、`collect:format`、`collect:merge`、`collect:all`。
+- `.github/workflows/auto-collect.yml` は `workflow_dispatch` だけが有効。`schedule` の cron はコメントアウトしてある。
 
 ## 新サイトで収集を有効にする
 
-1. `scripts/collect.config.json` の `userAgent`、`wikipedia`、`categories`（`id`、`file`、`idPrefix`、`queries`）をサイトの題材に変える。
-2. `scripts/content.schema.json` の `responseSchema`、`fieldOrder`、`recordRequired`、`textLimits` を、そのサイトのコンテンツ型に変える。`scripts/collect.prompt.txt` の文面も合わせる。
-3. `src/data/entries/` のプレースホルダーを、その型の実データに差し替えるか、空配列にする。
+1. `scripts/collect.config.json` の `userAgent`、`wikipedia`、`categories` をサイトの題材に変える。
+2. `scripts/content.schema.json` と `scripts/collect.prompt.txt` を、そのサイトの型に変える。
+3. `src/data/entries/` のプレースホルダーを実データに差し替えるか、空配列にする。
 4. `python -m venv .venv` のあと、`.venv` で `python -m pip install -r scripts/requirements.txt` を実行する。`.env.example` を `.env` にコピーし、`GEMINI_API_KEY` を書く。`.env` はコミットしない。
-5. GitHub の Actions secrets に `GEMINI_API_KEY` を登録する。値はリポジトリに無い。
+5. GitHub の Actions secrets に `GEMINI_API_KEY` を登録する。
 6. リポジトリの Settings → Actions → General → Workflow permissions を Read and write permissions にする。
-7. 手動実行は Actions の Auto collect content。定期実行は `.github/workflows/auto-collect.yml` の `schedule` と `cron` のコメントを外してから有効になる。外すまで、push や時刻では走らない。
+7. 手動実行は Actions の Auto collect content。定期実行は `.github/workflows/auto-collect.yml` の `schedule` と `cron` のコメントを外してから有効になる。
 
 ## 設定
 
-- パッケージ名 `astro-micro-starter`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
-- `public/sw.js` のキャッシュ名は `starter-static-v1`。登録は本番ビルドのときだけ。
-- `public/robots.txt` の Sitemap は `https://example.com/sitemap-index.xml`。
+- パッケージ名 `playgic`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
+- `public/sw.js` のキャッシュ名は `playgic-static-v1`。登録は本番ビルドのときだけ。
+- `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。
 - `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
 - `.gitignore` は `.env`、`.venv/`、`data-staging/`、`__pycache__/` を除外する。
 
 ## 7. 転用可能な部品・機能カタログ（Reusable Modules）
 
-2026-12-02 時点。使い方の手順は `docs/template-catalog.md`。
+2026-12-03 時点。使い方の手順は `docs/template-catalog.md`。
 
 ### サイト設定
 
 - **部品名・機能概要**: 名称、タグライン、説明、テーマカラー、保存接頭辞を一か所で持つ。
 - **関連ファイル一式**: `src/data/site.ts`
-- **移植時の差し替えポイント**: 5つの定数。`public/manifest.webmanifest`、`public/favicon.svg`、`public/robots.txt`、`public/sw.js` のキャッシュ名、`astro.config.mjs` の公開 URL。
+- **移植時の差し替えポイント**: 5つの定数。`public/manifest.webmanifest`、`public/favicon.svg`、`public/robots.txt`、`public/sw.js` のキャッシュ名、`astro.config.mjs` の公開 URL。現在値は名称 `Playgic`、色 `#FAF8F5`、接頭辞 `playgic_`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 共通レイアウト
 
-- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、ヘッダー、フッター、本番時だけの Service Worker。
+- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、スリムヘッダー、戦績モーダル、フッター、本番時だけの Service Worker。
 - **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
-- **移植時の差し替えポイント**: `site.ts` と、上の静的ファイル。ヘッダーの「ホーム」。
+- **移植時の差し替えポイント**: `site.ts`、フッターの姉妹サイト URL、ヘッダーのリンク文言。
+- **汎用度**: `[軽微な設定変更で可]`
+
+### ゲームカタログ
+
+- **部品名・機能概要**: 全ゲームのメタデータ、カテゴリラベル、絞り込み、slug 検索。
+- **関連ファイル一式**: `src/data/games.ts`
+- **移植時の差し替えポイント**: `GAMES` の各フィールド、`CATEGORY_LABEL`、`FILTERS`。サイト URL はここには置かない。
+- **汎用度**: `[ドメイン依存あり]`
+
+### 動的ゲームページ
+
+- **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成し、対戦切替、1行ルール、終了パネル、`VideoGame` の JSON-LD を出す。
+- **関連ファイル一式**: `src/pages/games/[slug].astro`、`src/components/games/*.astro`、`src/games/shared/boot.ts`
+- **移植時の差し替えポイント**: ゲームごとの import と条件分岐。canonical は `Astro.site`。
+- **汎用度**: `[ドメイン依存あり]`
+
+### 戦績トラッカー
+
+- **部品名・機能概要**: プレイ回数、勝利数、最高点または最少記録を `localStorage` に保存し、モーダルとカードへ反映する。
+- **関連ファイル一式**: `src/games/shared/stats.ts`、`src/utils/addons/storage.ts`、`src/layouts/BaseLayout.astro`、`src/pages/index.astro`
+- **移植時の差し替えポイント**: 接頭辞 `playgic_`、キー名 `stats`、イベント名 `playgic-stats`、`scoreType`（`wins` / `high` / `low`）。
+- **汎用度**: `[軽微な設定変更で可]`
+
+### ゲーム画面の共通シェル
+
+- **部品名・機能概要**: DOM 生成、サイコロ描画、モード購読、終了パネル、結果コピー、手番の破棄。
+- **関連ファイル一式**: `src/games/shared/shell.ts`、`src/games/shared/dice.ts`、`src/games/shared/boot.ts`
+- **移植時の差し替えポイント**: モードイベント名 `playgic-mode`、盤面のルート `#game-root`。
+- **汎用度**: `[軽微な設定変更で可]`
+
+### 今日の1件
+
+- **部品名・機能概要**: `YYYY-MM-DD` のハッシュから、id 順の配列で毎日1件を決める。
+- **関連ファイル一式**: `src/utils/addons/daily-pick.ts`、`src/utils/__tests__/daily-pick.test.ts`、`src/pages/index.astro`
+- **移植時の差し替えポイント**: 要素は `id: string`。トップはゲーム slug を id にし、`localDateKey()` を渡す。
+- **汎用度**: `[そのまま移植可]`
+
+### 端末保存とバックアップ
+
+- **部品名・機能概要**: 接頭辞つき `localStorage` の読み書きと、JSON 一括エクスポート・インポート。
+- **関連ファイル一式**: `src/utils/addons/storage.ts`、`src/utils/__tests__/storage.test.ts`
+- **移植時の差し替えポイント**: 接頭辞。現在値は `playgic_`。キーの後半は `[a-z0-9_]+`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 広告枠
 
-- **部品名・機能概要**: `PUBLIC_ENABLE_ADS === "true"` のときだけ枠を描画する。
+- **部品名・機能概要**: `PUBLIC_ENABLE_ADS === "true"` のときだけ枠を描画する。画面には未配置。
 - **関連ファイル一式**: `src/components/AdSlot.astro`
 - **移植時の差し替えポイント**: 環境変数名、`slotId`、枠内に貼るタグ。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### おすすめ商品
 
-- **部品名・機能概要**: 有効な URL のボタンだけを出し、0件なら非表示。
+- **部品名・機能概要**: 有効な URL のボタンだけを出し、0件なら非表示。画面には未配置。
 - **関連ファイル一式**: `src/components/RecommendedItems.astro`、`src/data/recommendations.ts`
 - **移植時の差し替えポイント**: 商品名、説明、`groups`、リンクの URL。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 数値とスライダー
 
-- **部品名・機能概要**: 数値欄とレンジの双方向更新。
+- **部品名・機能概要**: 数値欄とレンジの双方向更新。画面には未配置。
 - **関連ファイル一式**: `src/components/addons/SliderField.astro`
 - **移植時の差し替えポイント**: `id`、ラベル、単位、最小、最大、刻み。強調色は `THEME_COLOR`。
 - **汎用度**: `[軽微な設定変更で可]`
 
-### 端末保存とバックアップ
-
-- **部品名・機能概要**: 接頭辞つき `localStorage` の読み書きと、JSON 一括エクスポート・インポート。
-- **関連ファイル一式**: `src/utils/addons/storage.ts`、`src/utils/__tests__/storage.test.ts`
-- **移植時の差し替えポイント**: 接頭辞。初期値は `starter_`。キーの後半は `[a-z0-9_]+`。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### 今日の1件
-
-- **部品名・機能概要**: `YYYY-MM-DD` のハッシュから、id 順の配列で毎日1件を決める。ローカル日付と、日付の前後移動も返す。
-- **関連ファイル一式**: `src/utils/addons/daily-pick.ts`、`src/utils/__tests__/daily-pick.test.ts`
-- **移植時の差し替えポイント**: 要素は `id: string` を持つ。日付の渡し方（`utcDateKey` か `localDateKey`）。
-- **汎用度**: `[そのまま移植可]`
-
 ### 関連項目
 
-- **部品名・機能概要**: 共通タグと同じカテゴリの重みで、次に見せる項目を選ぶ。
+- **部品名・機能概要**: 共通タグと同じカテゴリの重みで、次に見せる項目を選ぶ。画面は未使用。
 - **関連ファイル一式**: `src/utils/addons/related-items.ts`、`src/utils/__tests__/related-items.test.ts`
 - **移植時の差し替えポイント**: `id`、`tags`、`category`。リンク先のパスは呼び出し側。
 - **汎用度**: `[そのまま移植可]`
 
 ### 倍率換算
 
-- **部品名・機能概要**: 入力 × 倍率を表示用の数値と、`{value}` を置き換えた文面にする。プロフィールの任意のキーにも同じ計算を適用する。
-- **関連ファイル一式**: `src/utils/addons/scale.ts`、`src/utils/__tests__/scale.test.ts`、`src/pages/index.astro`
-- **移植時の差し替えポイント**: `multiplier`、`resultTemplate`、`basis` のキー名、`template`。トップの見本は倍率 2。
+- **部品名・機能概要**: 入力 × 倍率を表示用の数値と、`{value}` を置き換えた文面にする。画面は未使用。
+- **関連ファイル一式**: `src/utils/addons/scale.ts`、`src/utils/__tests__/scale.test.ts`
+- **移植時の差し替えポイント**: `multiplier`、`resultTemplate`、`basis` のキー名、`template`。
 - **汎用度**: `[そのまま移植可]`
 
 ### 比較バー
 
-- **部品名・機能概要**: 最大値を 100% にした横棒。0 が最大のときは 0%。色は `--site-theme`。
+- **部品名・機能概要**: 最大値を 100% にした横棒。画面には未配置。
 - **関連ファイル一式**: `src/components/addons/ComparisonBars.astro`、`src/utils/addons/comparison.ts`、`src/utils/__tests__/comparison.test.ts`
 - **移植時の差し替えポイント**: `label`、`value`、`unit`、`heading`。`%` と `℃` は数値にスペースを入れない。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 閲覧進捗とお気に入り
 
-- **部品名・機能概要**: id の配列を閲覧済みとお気に入りとして読み書きする。連続日数は、渡した日付が前日なら加算する。
+- **部品名・機能概要**: id の配列を閲覧済みとお気に入りとして読み書きする。連続日数は、渡した日付が前日なら加算する。画面は未使用。
 - **関連ファイル一式**: `src/utils/addons/progress.ts`、`src/utils/addons/storage.ts`、`src/utils/__tests__/progress.test.ts`
-- **移植時の差し替えポイント**: 接頭辞。キー名は `seen_ids` と `favorite_ids`。画面は初期状態で呼ばない。
+- **移植時の差し替えポイント**: 接頭辞。キー名は `seen_ids` と `favorite_ids`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### コンテンツ収集パイプライン
@@ -148,12 +210,12 @@
 
 - **部品名・機能概要**: 手動実行で収集し、差分があるときだけテストとビルドのあとコミットする。定期実行の cron はコメントアウトしてある。
 - **関連ファイル一式**: `.github/workflows/auto-collect.yml`、`scripts/auto_collect.py`、`scripts/requirements.txt`、`package-lock.json`
-- **移植時の差し替えポイント**: secret 名 `GEMINI_API_KEY`、cron、`count` の既定 3、コミット対象（`src/data` と `docs/system-state.md`）、コミットメッセージ。secret の値はワークフローに書かない。有効化は上の「新サイトで収集を有効にする」。
+- **移植時の差し替えポイント**: secret 名 `GEMINI_API_KEY`、cron、`count` の既定 3、コミット対象（`src/data` と `docs/system-state.md`）、コミットメッセージ。secret の値はワークフローに書かない。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 法務ページ
 
-- **部品名・機能概要**: プライバシーポリシー、免責事項、お問い合わせ。localStorage、未設置の解析、将来の第三者配信広告と Cookie 無効化の案内を含む。
+- **部品名・機能概要**: プライバシーポリシー、免責事項、お問い合わせ。戦績はブラウザ内だけ、という案内を含む。
 - **関連ファイル一式**: `src/pages/privacy.astro`、`src/pages/disclaimer.astro`、`src/pages/contact.astro`
-- **移植時の差し替えポイント**: 連絡手段、解析を入れた事実、広告を有効にした事実。サイト名と接頭辞は `site.ts` を参照する。
+- **移植時の差し替えポイント**: 連絡手段、解析を入れた事実、広告を有効にした事実。サイト名と接頭辞は `site.ts` を参照する。改定日は 2026年12月3日。
 - **汎用度**: `[軽微な設定変更で可]`

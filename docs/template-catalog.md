@@ -7,8 +7,8 @@
 ### サイト設定
 
 - ファイル: `src/data/site.ts`
-- 初期値: 名称 `Starter`、テーマカラー `#0f766e`、`STORAGE_PREFIX` は `starter_`
-- 保存キーは `starter_` + 名前。例: `starter_profile`
+- 現在値: 名称 `Playgic`、テーマカラー `#FAF8F5`、`STORAGE_PREFIX` は `playgic_`
+- 保存キーは `playgic_` + 名前。戦績は `playgic_stats`
 
 ### レイアウト
 
@@ -45,6 +45,7 @@
 - ファイル: `src/utils/addons/daily-pick.ts`
 - `dailyPick(items, 'YYYY-MM-DD')` は id の昇順にしてから、FNV-1a のハッシュ剰余で1件を決める。配列の元の並びには依存しない。不正な日付は例外。0件は `null`。
 - 画面から呼ぶときは `utcDateKey()` を渡すと、ビルド日ではなく開いた日の UTC 日付になる。端末の日付は `localDateKey()`。`shiftIsoDate(isoDate, days)` は暦日を前後に動かす。
+- トップの「今日のピックアップ」は、ゲームの slug を `id` にした配列へ `localDateKey()` を渡す。
 
 ### 関連ページ
 
@@ -57,13 +58,13 @@
 - `evaluateScale` は入力 × `multiplier`。有限な数値以外は例外。
 - `formatScaleResult` は `resultTemplate` の `{value}` と `{input}` を置き換える。
 - `personalScaleText` は `profile[basis]` があるときだけ `template` の `{value}` を置き換える。`basis` の名前は呼び出し側が決める。
-- トップのサンプルは、数値欄の値を 2 倍にして「入力の2倍は {value} です。」と出す。
+- トップはこの関数を呼ばない。
 
 ### 比較バー
 
 - ファイル: `src/components/addons/ComparisonBars.astro`、`src/utils/addons/comparison.ts`
 - 渡した数値の最大を 100% にする。0 が最大のときは棒の長さも 0。
-- `heading` の初期値は「数値の比較」。色は `site.ts` のテーマカラー。
+- `heading` の初期値は「数値の比較」。色は `site.ts` のテーマカラー。トップには置いていない。
 - `%` と `℃` は数値の直後に付け、それ以外の単位はスペースを挟む。
 
 ### 閲覧進捗とお気に入り

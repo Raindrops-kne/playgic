@@ -1,4 +1,4 @@
-const CACHE = 'starter-static-v1';
+const CACHE = 'playgic-static-v1';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

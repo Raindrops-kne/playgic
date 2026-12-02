@@ -1,68 +1,148 @@
 ---
-import AdSlot from '../components/AdSlot.astro';
-import RecommendedItems from '../components/RecommendedItems.astro';
-import ComparisonBars from '../components/addons/ComparisonBars.astro';
-import SliderField from '../components/addons/SliderField.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, STORAGE_PREFIX } from '../data/site';
+import { GAMES } from '../data/games';
+import { SITE_DESCRIPTION, SITE_NAME } from '../data/site';
+
+const lead = GAMES[0];
 ---
 
 <BaseLayout title={SITE_NAME} description={SITE_DESCRIPTION}>
-  <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-    <p class="text-sm font-semibold" style="color: var(--site-theme)">{SITE_TAGLINE}</p>
-    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">{SITE_NAME}</h1>
-    <p class="mt-4 leading-relaxed text-slate-600">{SITE_DESCRIPTION}</p>
-    <p class="mt-6 text-sm text-slate-500">
-      端末保存の接頭辞は <code class="rounded bg-white px-1.5 py-0.5 text-slate-800">{STORAGE_PREFIX}</code> です。
-    </p>
-    <form class="mt-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <SliderField id="sample-count" label="サンプルの数値" unit="件" min={0} max={20} value={3} inputmode="numeric" />
-      <p class="mt-4 text-sm text-slate-500">
-        数値欄とスライダーは互いに更新されます。 <span id="scale-sample"></span>
-      </p>
-      <div class="mt-6">
-        <ComparisonBars
-          rows={[
-            { label: 'サンプルA', value: 30, unit: '件' },
-            { label: 'サンプルB', value: 70, unit: '件' },
-            { label: 'サンプルC', value: 45, unit: '件' },
-          ]}
-        />
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <section aria-label="今日のピックアップ">
+      <a id="featured" class="featured" href={lead ? `/games/${lead.slug}` : '/'}>
+        <p class="kicker" id="featured-kicker">今日のピックアップ</p>
+        <p class="origin mt-6" id="featured-origin">{lead?.origin}</p>
+        <h1 class="mt-2 font-serif text-5xl font-medium tracking-tight sm:text-6xl" id="featured-title">{lead?.title}</h1>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed" id="featured-tagline">{lead?.tagline}</p>
+        <p class="card-meta mt-6">
+          <span class="badge" id="featured-players">{lead?.players}</span>
+          <span id="featured-time">{lead?.playTime}</span>
+          <span id="featured-stat">記録 —</span>
+        </p>
+      </a>
+    </section>
+
+    <section id="library" class="mt-14" aria-label="ゲーム一覧">
+      <div class="tabs" role="tablist" aria-label="カテゴリ">
+        <button type="button" class="is-on" data-filter="all">すべて</button>
+        <button type="button" data-filter="dice">ダイス＆カード</button>
+        <button type="button" data-filter="board">ボードゲーム</button>
+        <button type="button" data-filter="puzzle">数字・パズル</button>
+        <button type="button" data-filter="memory">記憶・反射</button>
+        <button type="button" data-filter="versus">2人対戦可</button>
       </div>
-    </form>
-    <script>
-      import { formatScaleResult } from '../utils/addons/scale';
-
-      const spec = { multiplier: 2, resultTemplate: '入力の2倍は {value} です。' };
-
-      function renderScale(): void {
-        const input = document.querySelector<HTMLInputElement>('#sample-count');
-        const output = document.querySelector('#scale-sample');
-        if (!input || !output) return;
-        const value = Number(input.value);
-        if (!Number.isFinite(value)) {
-          output.textContent = '';
-          return;
+      <label class="sr-only" for="game-search">ゲームを検索</label>
+      <input id="game-search" class="search mt-4" type="search" placeholder="名前・地域で探す" autocomplete="off" />
+      <div class="game-grid mt-2" id="game-grid">
+        {
+          GAMES.map((game) => (
+            <a
+              class="game-card"
+              href={`/games/${game.slug}`}
+              data-slug={game.slug}
+              data-category={game.category}
+              data-versus={game.versus ? '1' : '0'}
+              data-search={`${game.title} ${game.englishTitle} ${game.origin} ${game.tagline}`.toLowerCase()}
+            >
+              <p class="origin">{game.origin}</p>
+              <h2 class="game-title text-2xl">{game.title}</h2>
+              <p class="text-sm leading-relaxed text-stone">{game.tagline}</p>
+              <p class="card-meta">
+                <span class="badge">{game.players}</span>
+                <span data-stat={game.slug}>記録 —</span>
+              </p>
+            </a>
+          ))
         }
-        try {
-          output.textContent = formatScaleResult(spec, value);
-        } catch {
-          output.textContent = '';
-        }
-      }
-
-      function bindScale(): void {
-        const input = document.querySelector<HTMLInputElement>('#sample-count');
-        if (!input || input.dataset.scaleBound === '1') return;
-        input.dataset.scaleBound = '1';
-        input.addEventListener('input', renderScale);
-        renderScale();
-      }
-
-      bindScale();
-      document.addEventListener('astro:page-load', bindScale);
-    </script>
-    <AdSlot slotId="home" />
-    <RecommendedItems groupId="home" />
+      </div>
+      <p id="game-empty" class="mt-8 text-stone" hidden>該当するゲームはまだありません。</p>
+    </section>
   </div>
+  <script>
+    import { GAMES, matchesFilter, type FilterId } from '../data/games';
+    import { dailyPick, localDateKey } from '../utils/addons/daily-pick';
+    import { formatCard, statsFor } from '../games/shared/stats';
+
+    let filter: FilterId = 'all';
+
+    function paintStats(): void {
+      for (const node of document.querySelectorAll<HTMLElement>('[data-stat]')) {
+        const slug = node.dataset.stat;
+        const game = GAMES.find((item) => item.slug === slug);
+        if (!slug || !game) continue;
+        node.textContent = formatCard(statsFor(slug), game.scoreType, game.scoreLabel);
+      }
+      const featured = document.querySelector('#featured-stat');
+      const slug = document.querySelector<HTMLAnchorElement>('#featured')?.dataset.slug;
+      const game = GAMES.find((item) => item.slug === slug);
+      if (featured && game) featured.textContent = formatCard(statsFor(game.slug), game.scoreType, game.scoreLabel);
+    }
+
+    function paintFeatured(): void {
+      const items = GAMES.map((game) => ({ id: game.slug, game }));
+      const picked = dailyPick(items, localDateKey());
+      const game = picked?.game ?? GAMES[0];
+      const link = document.querySelector<HTMLAnchorElement>('#featured');
+      if (!link || !game) return;
+      link.href = `/games/${game.slug}`;
+      link.dataset.slug = game.slug;
+      const origin = document.querySelector('#featured-origin');
+      const title = document.querySelector('#featured-title');
+      const tagline = document.querySelector('#featured-tagline');
+      const players = document.querySelector('#featured-players');
+      const time = document.querySelector('#featured-time');
+      const kicker = document.querySelector('#featured-kicker');
+      if (origin) origin.textContent = game.origin;
+      if (title) title.textContent = game.title;
+      if (tagline) tagline.textContent = game.tagline;
+      if (players) players.textContent = game.players;
+      if (time) time.textContent = game.playTime;
+      if (kicker) {
+        const [year, month, day] = localDateKey().split('-');
+        kicker.textContent = `今日のピックアップ　${year}年${Number(month)}月${Number(day)}日`;
+      }
+    }
+
+    function applyFilter(): void {
+      const query = document.querySelector<HTMLInputElement>('#game-search')?.value.trim().toLowerCase() ?? '';
+      let shown = 0;
+      for (const card of document.querySelectorAll<HTMLElement>('.game-card')) {
+        const game = GAMES.find((item) => item.slug === card.dataset.slug);
+        const text = card.dataset.search ?? '';
+        const visible = !!game && matchesFilter(game, filter) && text.includes(query);
+        card.hidden = !visible;
+        if (visible) shown += 1;
+      }
+      const empty = document.querySelector<HTMLElement>('#game-empty');
+      if (empty) empty.hidden = shown > 0;
+    }
+
+    function bindHome(): void {
+      paintFeatured();
+      paintStats();
+      applyFilter();
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter]')) {
+        if (button.dataset.bound === '1') continue;
+        button.dataset.bound = '1';
+        button.addEventListener('click', () => {
+          filter = (button.dataset.filter as FilterId) || 'all';
+          for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-filter]')) {
+            const on = tab === button;
+            tab.classList.toggle('is-on', on);
+            tab.setAttribute('aria-pressed', on ? 'true' : 'false');
+          }
+          applyFilter();
+        });
+      }
+      const search = document.querySelector<HTMLInputElement>('#game-search');
+      if (search && search.dataset.bound !== '1') {
+        search.dataset.bound = '1';
+        search.addEventListener('input', applyFilter);
+      }
+    }
+
+    bindHome();
+    document.addEventListener('astro:page-load', bindHome);
+    document.addEventListener('playgic-stats', paintStats);
+  </script>
 </BaseLayout>

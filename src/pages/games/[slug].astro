@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getGame, GAMES } from '../../data/games';
+import Yahtzee from '../../components/games/Yahtzee.astro';
+import NumberMatch from '../../components/games/NumberMatch.astro';
+import Mancala from '../../components/games/Mancala.astro';
+import Ludo from '../../components/games/Ludo.astro';
+import ShutTheBox from '../../components/games/ShutTheBox.astro';
+import NineMensMorris from '../../components/games/NineMensMorris.astro';
+import Reversi from '../../components/games/Reversi.astro';
+import Connect4 from '../../components/games/Connect4.astro';
+import Farkle from '../../components/games/Farkle.astro';
+import Pig from '../../components/games/Pig.astro';
+import Generala from '../../components/games/Generala.astro';
+import Backgammon from '../../components/games/Backgammon.astro';
+import ChineseCheckers from '../../components/games/ChineseCheckers.astro';
+import DotsAndBoxes from '../../components/games/DotsAndBoxes.astro';
+import Gomoku from '../../components/games/Gomoku.astro';
+import Hex from '../../components/games/Hex.astro';
+
+export function getStaticPaths() {
+  return GAMES.map((game) => ({ params: { slug: game.slug }, props: { slug: game.slug } }));
+}
+
+const { slug } = Astro.props;
+const game = getGame(slug);
+if (!game) throw new Error(`unknown game: ${slug}`);
+const canonical = new URL(`/games/${game.slug}`, Astro.site).href;
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'VideoGame',
+  name: game.title,
+  alternateName: game.englishTitle,
+  description: game.description,
+  url: canonical,
+  inLanguage: 'ja',
+  gamePlatform: 'Web browser',
+  genre: game.genre,
+  numberOfPlayers: {
+    '@type': 'QuantitativeValue',
+    minValue: game.playersMin,
+    maxValue: game.playersMax,
+  },
+  playMode: game.versus ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+}).replaceAll('<', '\\u003c');
+---
+
+<BaseLayout title={game.title} description={game.description} jsonLd={jsonLd}>
+  <article class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <p class="kicker">{game.origin}</p>
+    <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+      <h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">{game.title}</h1>
+      {
+        game.versus && (
+          <div class="mode-switch" role="group" aria-label="対戦モード">
+            <button type="button" data-set-mode="ai" class="is-on">VS AI</button>
+            <button type="button" data-set-mode="local">
+              {game.localLabel}
+            </button>
+          </div>
+        )
+      }
+    </div>
+    <p class="english mt-2">{game.englishTitle}</p>
+    <p id="game-record" class="mt-3"></p>
+    <details class="rule">
+      <summary>ルール</summary>
+      <p class="mt-2 leading-relaxed">{game.rule}</p>
+    </details>
+    <p id="game-live" class="sr-only" aria-live="polite"></p>
+    <div
+      id="game-root"
+      data-slug={game.slug}
+      data-mode="ai"
+      data-score-type={game.scoreType}
+      data-score-label={game.scoreLabel}
+      data-title={game.title}
+    >
+    </div>
+    <div id="game-end" hidden></div>
+  </article>
+  <script>
+    import { refreshRecord } from '../../games/shared/shell';
+
+    function bindModes(): void {
+      const root = document.getElementById('game-root');
+      if (!root) return;
+      refreshRecord();
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
+        if (button.dataset.bound === '1') continue;
+        button.dataset.bound = '1';
+        button.addEventListener('click', () => {
+          const mode = button.dataset.setMode === 'local' ? 'local' : 'ai';
+          root.dataset.mode = mode;
+          document.dispatchEvent(new CustomEvent('playgic-mode', { detail: mode }));
+          for (const item of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
+            item.classList.toggle('is-on', item === button);
+          }
+        });
+      }
+    }
+
+    bindModes();
+    document.addEventListener('astro:page-load', bindModes);
+    document.addEventListener('playgic-stats', () => refreshRecord());
+  </script>
+  {slug === 'yahtzee' && <Yahtzee />}
+  {slug === 'number-match' && <NumberMatch />}
+  {slug === 'mancala' && <Mancala />}
+  {slug === 'ludo' && <Ludo />}
+  {slug === 'shut-the-box' && <ShutTheBox />}
+  {slug === 'nine-mens-morris' && <NineMensMorris />}
+  {slug === 'reversi' && <Reversi />}
+  {slug === 'connect-4' && <Connect4 />}
+  {slug === 'farkle' && <Farkle />}
+  {slug === 'pig' && <Pig />}
+  {slug === 'generala' && <Generala />}
+  {slug === 'backgammon' && <Backgammon />}
+  {slug === 'chinese-checkers' && <ChineseCheckers />}
+  {slug === 'dots-and-boxes' && <DotsAndBoxes />}
+  {slug === 'gomoku' && <Gomoku />}
+  {slug === 'hex' && <Hex />}
+</BaseLayout>
