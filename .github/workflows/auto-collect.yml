@@ -1,0 +1,74 @@
+name: Auto collect content
+
+on:
+  # 定期実行は、公開データの形と GitHub Secrets の準備が終わってから有効にする。
+  # 下の2行のコメントを外すと、毎日 05:23 JST（20:23 UTC）に動く。分はサイトごとにずらす。
+  # schedule:
+  #   - cron: '23 20 * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 追加する件数
+        required: false
+        default: '3'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Collect, format, and merge
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/auto_collect.py --mode all --count "${{ github.event.inputs.count || '3' }}"
+
+      - name: Detect data changes
+        id: diff
+        run: |
+          if git diff --quiet -- src/data docs/system-state.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test and build
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npm test
+          npm run build
+
+      - name: Commit and push
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data docs/system-state.md
+          if git diff --cached --quiet; then
+            echo "コミットする差分がありません。"
+            exit 0
+          fi
+          git commit -m "収集パイプラインでコンテンツを追加する。"
+          git push

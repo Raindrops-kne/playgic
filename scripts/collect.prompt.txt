@@ -1,0 +1,10 @@
+あなたは一次情報の編集者です。下の一次ソースに書いてある事実と数値だけを使い、JSONを1件返してください。
+ソースに無い数字、出典に無い経緯、別記事の知識は入れないでください。
+title は{titleMax}文字以内。summary は{summaryMax}文字以内。body は{bodyMin}文字以上{bodyMax}文字以下にしてください。
+category は設定された候補から選び、希望カテゴリを優先してください。
+tags は短い語句を1つ以上にしてください。既存タグ: {tags}
+希望カテゴリ: {category}
+記事名: {title}
+要約: {summary}
+本文: {extract}
+{retry}

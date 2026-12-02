@@ -1,0 +1,12 @@
+[
+  {
+    "slug": "note-001",
+    "category": "notes",
+    "title": "サンプル項目ガンマ",
+    "summary": "別カテゴリに置く用語メモの見本です。",
+    "body": "これは量産テンプレートに同梱したメモ用プレースホルダーです。公開前に、用語や手順の本文へ差し替えてください。",
+    "tags": ["placeholder", "note"],
+    "sourceTitle": "プレースホルダー出典C",
+    "sourceUrl": "https://example.com/sources/note-001"
+  }
+]

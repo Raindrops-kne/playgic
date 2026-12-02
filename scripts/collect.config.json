@@ -1,0 +1,49 @@
+{
+  "description": "新サイトでは userAgent、wikipedia、categories、promptFile と content.schema.json を差し替える。",
+  "userAgent": "ContentCollectBot/1.0 (https://example.com; static site content collection)",
+  "minIntervalSeconds": 1.0,
+  "model": "gemini-2.5-flash",
+  "promptFile": "scripts/collect.prompt.txt",
+  "schemaFile": "scripts/content.schema.json",
+  "paths": {
+    "rawSources": "data-staging/raw_sources.json",
+    "candidates": "data-staging/candidates.json",
+    "dataDir": "src/data/entries"
+  },
+  "identity": {
+    "field": "slug",
+    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  "similarity": {
+    "field": "title",
+    "limit": 0.75,
+    "containmentMinLength": 3
+  },
+  "sourceTitleTemplate": "ウィキペディア「{title}」",
+  "wikipedia": {
+    "apiUrl": "https://ja.wikipedia.org/w/api.php",
+    "summaryUrl": "https://ja.wikipedia.org/api/rest_v1/page/summary/"
+  },
+  "fetch": {
+    "searchLimit": 8,
+    "perQuery": 1,
+    "extractChars": 1800,
+    "minExtractChars": 80,
+    "timeoutSeconds": 40,
+    "rejectExtractPhrases": ["曖昧さ回避", "以下の項目が存在"]
+  },
+  "categories": [
+    {
+      "id": "reference",
+      "file": "reference.json",
+      "idPrefix": "ref",
+      "queries": ["メートル", "暦"]
+    },
+    {
+      "id": "notes",
+      "file": "notes.json",
+      "idPrefix": "note",
+      "queries": ["記号", "単位系"]
+    }
+  ]
+}

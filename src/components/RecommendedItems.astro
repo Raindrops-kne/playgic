@@ -1,0 +1,46 @@
+---
+import { visibleRecommendations } from '../data/recommendations';
+
+interface Props {
+  groupId?: string;
+}
+
+const { groupId } = Astro.props;
+const items = visibleRecommendations(groupId);
+---
+
+{
+  items.length > 0 && (
+    <section class="mt-12" aria-labelledby="recommended-heading">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="recommended-heading" class="text-sm font-semibold text-slate-500">
+          おすすめ
+        </h2>
+        <span class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-400">
+          PR
+        </span>
+      </div>
+      <p class="mt-1 text-xs text-slate-400">この欄はプロモーションを含みます。</p>
+      <ul class="mt-4 grid gap-4 sm:grid-cols-2">
+        {items.map((item) => (
+          <li class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 class="text-sm font-semibold text-slate-900">{item.name}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">{item.description}</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              {item.links.map((link) => (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -1,0 +1,68 @@
+---
+import AdSlot from '../components/AdSlot.astro';
+import RecommendedItems from '../components/RecommendedItems.astro';
+import ComparisonBars from '../components/addons/ComparisonBars.astro';
+import SliderField from '../components/addons/SliderField.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, STORAGE_PREFIX } from '../data/site';
+---
+
+<BaseLayout title={SITE_NAME} description={SITE_DESCRIPTION}>
+  <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <p class="text-sm font-semibold" style="color: var(--site-theme)">{SITE_TAGLINE}</p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">{SITE_NAME}</h1>
+    <p class="mt-4 leading-relaxed text-slate-600">{SITE_DESCRIPTION}</p>
+    <p class="mt-6 text-sm text-slate-500">
+      端末保存の接頭辞は <code class="rounded bg-white px-1.5 py-0.5 text-slate-800">{STORAGE_PREFIX}</code> です。
+    </p>
+    <form class="mt-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <SliderField id="sample-count" label="サンプルの数値" unit="件" min={0} max={20} value={3} inputmode="numeric" />
+      <p class="mt-4 text-sm text-slate-500">
+        数値欄とスライダーは互いに更新されます。 <span id="scale-sample"></span>
+      </p>
+      <div class="mt-6">
+        <ComparisonBars
+          rows={[
+            { label: 'サンプルA', value: 30, unit: '件' },
+            { label: 'サンプルB', value: 70, unit: '件' },
+            { label: 'サンプルC', value: 45, unit: '件' },
+          ]}
+        />
+      </div>
+    </form>
+    <script>
+      import { formatScaleResult } from '../utils/addons/scale';
+
+      const spec = { multiplier: 2, resultTemplate: '入力の2倍は {value} です。' };
+
+      function renderScale(): void {
+        const input = document.querySelector<HTMLInputElement>('#sample-count');
+        const output = document.querySelector('#scale-sample');
+        if (!input || !output) return;
+        const value = Number(input.value);
+        if (!Number.isFinite(value)) {
+          output.textContent = '';
+          return;
+        }
+        try {
+          output.textContent = formatScaleResult(spec, value);
+        } catch {
+          output.textContent = '';
+        }
+      }
+
+      function bindScale(): void {
+        const input = document.querySelector<HTMLInputElement>('#sample-count');
+        if (!input || input.dataset.scaleBound === '1') return;
+        input.dataset.scaleBound = '1';
+        input.addEventListener('input', renderScale);
+        renderScale();
+      }
+
+      bindScale();
+      document.addEventListener('astro:page-load', bindScale);
+    </script>
+    <AdSlot slotId="home" />
+    <RecommendedItems groupId="home" />
+  </div>
+</BaseLayout>

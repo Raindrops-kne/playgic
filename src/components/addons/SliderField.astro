@@ -1,0 +1,102 @@
+---
+import { THEME_COLOR } from '../../data/site';
+
+interface Props {
+  id: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step?: number | string;
+  value: number | string;
+  sliderMin?: number;
+  sliderMax?: number;
+  sliderStep?: number | string;
+  inputmode?: 'numeric' | 'decimal';
+}
+
+const {
+  id,
+  label,
+  unit,
+  min,
+  max,
+  step = 1,
+  value,
+  sliderMin = min,
+  sliderMax = max,
+  sliderStep = step,
+  inputmode = 'decimal',
+} = Astro.props;
+
+const inputClass =
+  'h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 tabular-nums outline-none focus:ring-2';
+const pad = unit.length > 2 ? 'pr-16' : 'pr-12';
+---
+
+<div>
+  <label class="text-sm font-semibold text-slate-800" for={id}>{label}</label>
+  <div class="relative mt-2">
+    <input
+      class:list={[inputClass, pad]}
+      id={id}
+      name={id}
+      type="number"
+      inputmode={inputmode}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      style={`--tw-ring-color: ${THEME_COLOR}`}
+    />
+    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">{unit}</span>
+  </div>
+  <input
+    class="mt-3 h-8 w-full cursor-pointer"
+    style={`accent-color: ${THEME_COLOR}`}
+    type="range"
+    data-range-for={id}
+    min={sliderMin}
+    max={sliderMax}
+    step={sliderStep}
+    value={value}
+    aria-label={`${label}のスライダー`}
+  />
+</div>
+
+<script>
+  function formatRangeValue(value: number, step: string): string {
+    const decimals = (step.split('.')[1] ?? '').length;
+    const fixed = value.toFixed(decimals);
+    return decimals === 0 ? String(Math.round(value)) : fixed.replace(/\.?0+$/, '');
+  }
+
+  function bindSlider(slider: HTMLInputElement): void {
+    const id = slider.dataset.rangeFor;
+    if (!id) return;
+    const target = document.querySelector<HTMLInputElement>(`#${CSS.escape(id)}`);
+    if (!target || target.dataset.rangeBound === '1') return;
+    target.dataset.rangeBound = '1';
+    slider.addEventListener('input', () => {
+      target.value = formatRangeValue(Number(slider.value), slider.step || '1');
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    target.addEventListener('input', () => {
+      const next = Number(target.value);
+      if (!Number.isFinite(next)) return;
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const clamped = Math.min(max, Math.max(min, next));
+      if (Number(slider.value) !== clamped) slider.value = String(clamped);
+    });
+  }
+
+  function bindAll(): void {
+    for (const slider of document.querySelectorAll<HTMLInputElement>('input[type="range"][data-range-for]')) {
+      bindSlider(slider);
+    }
+  }
+
+  bindAll();
+  document.addEventListener('astro:page-load', bindAll);
+</script>

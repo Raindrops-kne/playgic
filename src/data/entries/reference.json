@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "ref-001",
+    "category": "reference",
+    "title": "サンプル項目アルファ",
+    "summary": "公開前に差し替える参照項目の見本です。",
+    "body": "これは量産テンプレートに同梱したプレースホルダーです。公開前に、参照カテゴリの本文へ差し替えてください。",
+    "tags": ["placeholder", "reference"],
+    "sourceTitle": "プレースホルダー出典A",
+    "sourceUrl": "https://example.com/sources/ref-001"
+  },
+  {
+    "slug": "ref-002",
+    "category": "reference",
+    "title": "サンプル項目ベータ",
+    "summary": "2件目の参照項目です。数値や出典の形を確認するための見本です。",
+    "body": "これは量産テンプレートに同梱した2件目のプレースホルダーです。公開前に、別の参照本文へ差し替えてください。",
+    "tags": ["placeholder", "sample"],
+    "sourceTitle": "プレースホルダー出典B",
+    "sourceUrl": "https://example.com/sources/ref-002"
+  }
+]

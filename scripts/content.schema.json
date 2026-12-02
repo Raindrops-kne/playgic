@@ -1,0 +1,30 @@
+{
+  "responseSchema": {
+    "type": "OBJECT",
+    "properties": {
+      "category": {
+        "type": "STRING",
+        "enum": ["reference", "notes"]
+      },
+      "title": { "type": "STRING" },
+      "summary": { "type": "STRING" },
+      "body": { "type": "STRING" },
+      "tags": {
+        "type": "ARRAY",
+        "items": { "type": "STRING" }
+      }
+    },
+    "required": ["category", "title", "summary", "body", "tags"]
+  },
+  "fieldOrder": ["slug", "category", "title", "summary", "body", "tags", "sourceTitle", "sourceUrl"],
+  "recordRequired": ["slug", "category", "title", "summary", "body", "tags", "sourceTitle", "sourceUrl"],
+  "textLimits": {
+    "title": { "max": 80 },
+    "summary": { "max": 200 },
+    "body": { "min": 40, "max": 800 }
+  },
+  "listFields": {
+    "tags": { "min": 1 }
+  },
+  "httpsFields": ["sourceUrl"]
+}

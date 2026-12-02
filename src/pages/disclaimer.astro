@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_NAME } from '../data/site';
+
+const description = `${SITE_NAME} に掲載する情報の範囲と、広告・外部リンクの扱いです。`;
+---
+
+<BaseLayout title="免責事項" description={description}>
+  <article class="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6">
+    <header>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">免責事項</h1>
+    </header>
+    <section class="space-y-3 leading-relaxed text-slate-700">
+      <h2 class="text-lg font-bold text-slate-900">情報の性質</h2>
+      <p>
+        {SITE_NAME} の文章と計算結果は一般的な参考情報です。医療、法律、金融、その他の専門的な助言ではありません。行動の前に、必要に応じて専門家や一次情報を確認してください。
+      </p>
+    </section>
+    <section class="space-y-3 leading-relaxed text-slate-700">
+      <h2 class="text-lg font-bold text-slate-900">損害</h2>
+      <p>掲載内容やサイトの中断によって生じた損害について、運営者は責任を負いません。内容は予告なく変わることがあります。</p>
+    </section>
+    <section class="space-y-3 leading-relaxed text-slate-700">
+      <h2 class="text-lg font-bold text-slate-900">広告と外部リンク</h2>
+      <p>
+        広告またはアフィリエイトリンクを置いた場合、その商品やサービスの内容、取引、価格は提供元の責任です。リンク先の利用は、各サイトの条件に従ってください。
+      </p>
+    </section>
+  </article>
+</BaseLayout>

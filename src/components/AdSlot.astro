@@ -1,0 +1,16 @@
+---
+interface Props {
+  slotId: string;
+}
+
+const { slotId } = Astro.props;
+const enabled = import.meta.env.PUBLIC_ENABLE_ADS === 'true';
+---
+
+{
+  enabled && (
+    <aside data-ad-slot={slotId} aria-label="広告">
+      <div data-ad-unit={slotId}></div>
+    </aside>
+  )
+}

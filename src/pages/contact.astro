@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_NAME } from '../data/site';
+
+const description = `${SITE_NAME} への連絡方法です。問い合わせフォームは置いていません。`;
+---
+
+<BaseLayout title="お問い合わせ" description={description}>
+  <article class="mx-auto max-w-3xl space-y-6 px-4 py-12 leading-relaxed text-slate-700 sm:px-6">
+    <h1 class="text-3xl font-bold tracking-tight text-slate-900">お問い合わせ</h1>
+    <p>
+      {SITE_NAME} には、送信フォームも公開のメールアドレスも置いていません。公開するときは、このページに連絡手段を書き、プライバシーポリシーから辿れるようにしてください。
+    </p>
+    <p>
+      掲載内容の扱いと、ブラウザ内の保存については
+      <a class="underline" href="/disclaimer">免責事項</a>
+      と
+      <a class="underline" href="/privacy">プライバシーポリシー</a>
+      を参照してください。
+    </p>
+  </article>
+</BaseLayout>
