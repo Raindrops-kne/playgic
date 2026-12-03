@@ -226,7 +226,7 @@ export function mount(root: HTMLElement): void {
       for (const face of faces) {
         const locked = dice.every((value, index) => value !== face || holds[index]);
         actions.append(
-          button(locked ? `${face}の固定を外す` : `${face}をまとめて固定`, 'btn hold-same', () => {
+          button(locked ? `${face}を外す` : `${face}を固定`, 'btn hold-same', () => {
             if (phase !== 'idle' || !rolled || rolls === 0 || !human(seat) || busy) return;
             holds = dice.map((value, index) => (value === face ? !locked : holds[index]));
             paint();

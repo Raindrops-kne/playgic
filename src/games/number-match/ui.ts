@@ -251,13 +251,23 @@ export function mount(root: HTMLElement): void {
       const host = sheet.parentElement;
       if (!host) return;
       const rows = Math.max(1, Math.ceil(values.length / COLS));
-      const gap = 5;
-      const pad = 16;
-      const availW = Math.max(0, host.clientWidth - pad);
-      const availH = Math.max(0, host.clientHeight - badge.offsetHeight - pad - 8);
-      const cell = Math.min((availW - gap * (COLS - 1)) / COLS, (availH - gap * (rows - 1)) / rows);
+      const hostStyle = getComputedStyle(host);
+      const sheetStyle = getComputedStyle(sheet);
+      const gridStyle = getComputedStyle(grid);
+      const gap = Number.parseFloat(gridStyle.columnGap) || 4;
+      const hostPadX = (Number.parseFloat(hostStyle.paddingLeft) || 0) + (Number.parseFloat(hostStyle.paddingRight) || 0);
+      const hostPadY = (Number.parseFloat(hostStyle.paddingTop) || 0) + (Number.parseFloat(hostStyle.paddingBottom) || 0);
+      const sheetPadX = (Number.parseFloat(sheetStyle.paddingLeft) || 0) + (Number.parseFloat(sheetStyle.paddingRight) || 0);
+      const sheetPadY = (Number.parseFloat(sheetStyle.paddingTop) || 0) + (Number.parseFloat(sheetStyle.paddingBottom) || 0);
+      const innerW = Math.max(0, host.clientWidth - hostPadX - sheetPadX);
+      const innerH = Math.max(0, host.clientHeight - hostPadY - sheetPadY - badge.offsetHeight - gap);
+      const cell = Math.min((innerW - gap * (COLS - 1)) / COLS, (innerH - gap * (rows - 1)) / rows);
       if (!Number.isFinite(cell) || cell <= 0) return;
-      sheet.style.width = `${Math.floor(cell * COLS + gap * (COLS - 1) + pad)}px`;
+      const width = Math.floor(cell * COLS + gap * (COLS - 1) + sheetPadX);
+      const limit = Math.max(0, host.clientWidth - hostPadX);
+      sheet.style.boxSizing = 'border-box';
+      sheet.style.maxWidth = '100%';
+      sheet.style.width = `${Math.min(width, limit)}px`;
     };
 
     const onResize = () => {

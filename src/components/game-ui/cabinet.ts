@@ -29,11 +29,26 @@ function dockActions(): void {
   if (hud && status) renderHud(status.textContent ?? '');
 }
 
+function numberIn(part: string): RegExpMatchArray | null {
+  return part.match(/\d[\d,]*/);
+}
+
+function briefPart(part: string): string {
+  const num = numberIn(part);
+  if (num && num.index !== undefined) {
+    const label = `${part.slice(0, num.index)}${part.slice(num.index + num[0].length)}`.replace(/\s/g, '');
+    const head = label.length <= 2 ? label : label.slice(0, 1);
+    return `${head}${num[0]}`;
+  }
+  return part.length <= 4 ? part : part.slice(0, 4);
+}
+
 function renderHud(text: string): void {
   const hud = document.getElementById('game-hud');
   if (!hud) return;
   hud.title = text;
   hud.replaceChildren();
+  const narrow = window.matchMedia('(max-width: 480px)').matches;
   const parts = text.split('　').map((part) => part.trim()).filter(Boolean);
   for (const part of parts) {
     const chip = document.createElement('span');
@@ -44,7 +59,14 @@ function renderHud(text: string): void {
       hud.append(chip);
       continue;
     }
-    const num = part.match(/\d+/);
+    chip.title = part;
+    chip.setAttribute('aria-label', part);
+    if (narrow) {
+      chip.textContent = briefPart(part);
+      hud.append(chip);
+      continue;
+    }
+    const num = numberIn(part);
     if (num && num.index !== undefined) {
       const label = `${part.slice(0, num.index)}${part.slice(num.index + num[0].length)}`.trim();
       if (label) {
