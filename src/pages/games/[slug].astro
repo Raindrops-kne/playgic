@@ -65,7 +65,7 @@ export function getStaticPaths() {
 const { slug } = Astro.props;
 const game = getGame(slug);
 if (!game) throw new Error(`unknown game: ${slug}`);
-const canonical = new URL(`/games/${game.slug}`, Astro.site).href;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'VideoGame',

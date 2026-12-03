@@ -6,8 +6,8 @@
 
 ## 画面
 
-- `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、56件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。該当 0 件のときだけ「該当するゲームはまだありません。」
-- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。対戦ゲームは「VS AI」とローカル対戦を切り替えられる。ルールは折りたたみの1行。終了時に「もう一度遊ぶ」と「結果をコピー」。各ページに title、description、OGP、`VideoGame` の JSON-LD。
+- `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、56件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。該当 0 件のときだけ「該当するゲームはまだありません。」`<title>` は `Playgic`。meta description は `src/data/site.ts` の `SITE_DESCRIPTION`。canonical と `og:url` は `https://playgic.pages.dev/`。OGP は `og:title`、`og:description`、`og:type`、`og:locale`、`og:url` と Twitter card。JSON-LD は `WebSite`。
+- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。対戦ゲームは「VS AI」とローカル対戦を切り替えられる。ルールは折りたたみの1行。終了時に「もう一度遊ぶ」と「結果をコピー」。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
 - `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。フッターには Bodic（`https://diet-tools.pages.dev`）と Knowgic（`https://knowgic.pages.dev`）もある。
 
 広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
@@ -160,7 +160,7 @@
 
 - **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成し、対戦切替、1行ルール、終了パネル、`VideoGame` の JSON-LD を出す。
 - **関連ファイル一式**: `src/pages/games/[slug].astro`、`src/components/games/*.astro`、`src/games/shared/boot.ts`
-- **移植時の差し替えポイント**: ゲームごとの import と条件分岐。canonical は `Astro.site`。
+- **移植時の差し替えポイント**: ゲームごとの import と条件分岐。canonical と `VideoGame.url` は `Astro.url.pathname` と `Astro.site` から同じ絶対 URL。静的ビルドでは末尾スラッシュ付き。
 - **汎用度**: `[ドメイン依存あり]`
 
 ### トランプの共通札

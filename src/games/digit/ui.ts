@@ -42,7 +42,7 @@ export function mount(root: HTMLElement): void {
       phase = 'show';
       paint();
       await sleep(showMs(length));
-      if (!alive() || phase === 'done') return;
+      if (!alive()) return;
       phase = 'input';
       paint();
     };

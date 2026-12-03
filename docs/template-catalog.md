@@ -13,7 +13,8 @@
 ### レイアウト
 
 - ファイル: `src/layouts/BaseLayout.astro`、`src/styles/global.css`
-- OGP（title、description、url、locale）、絶対 canonical、WebSite の JSON-LD、共通ヘッダーとフッター。
+- OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、共通ヘッダーとフッター。
+- `/games/[slug]` の VideoGame JSON-LD の `url` は、同じページの canonical（`Astro.url.pathname` と `site`）と一致させる。ディレクトリ出力では末尾スラッシュ付き。
 - Service Worker は `import.meta.env.PROD` のときだけ `/sw.js` を登録する。開発サーバーでは登録しない。
 
 ### 広告枠

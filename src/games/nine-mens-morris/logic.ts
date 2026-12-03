@@ -188,7 +188,7 @@ export function applyMorris(state: Morris, action: MorrisAction): Morris | null 
   return movePiece(state, action.from, action.index);
 }
 
-function mobility(state: Morris, player: number): number {
+function mobility(state: Morris, player: 1 | 2): number {
   if (state.hand[player - 1] > 0) return state.board.filter((cell) => cell === 0).length;
   let moves = 0;
   for (let index = 0; index < 24; index += 1) {

@@ -32,7 +32,7 @@ export function mount(root: HTMLElement): void {
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
-    let piles = [...NIM_START];
+    let piles: number[] = [...NIM_START];
     let seat = 0;
     let done = false;
     const human = () => mode === 'local' || seat === 0;

@@ -75,13 +75,13 @@ export function mount(root: HTMLElement): void {
       await sleep(200);
       if (!alive() || done || human()) return;
       let best: { from: number; to: number; gain: number } | null = null;
-      board.forEach((cell, from) => {
-        if (cell !== seat) return;
+      for (let from = 0; from < board.length; from += 1) {
+        if (board[from] !== seat) continue;
         for (const to of hasamiSlides(board, from)) {
           const gain = applyHasami(board, from, to).taken.length;
           if (!best || gain > best.gain) best = { from, to, gain };
         }
-      });
+      }
       if (!best) return;
       picked = best.from;
       choose(best.to);
