@@ -87,7 +87,7 @@
 ## 新規サイトの初期設定
 
 1. `src/data/site.ts` の名称、タグライン、説明、`THEME_COLOR`、`STORAGE_PREFIX` をサイト専用の値にする。接頭辞は他サイトと被らない短い英字とアンダースコアにする。
-2. `astro.config.mjs` は `PUBLIC_SITE_URL` を `site` に使う。未設定時は `https://example.com`。公開 URL が決まったら `.env` に `PUBLIC_SITE_URL=https://...` を入れる。`.env.example` の見本は `https://example.com` のままにする。
+2. `astro.config.mjs` は `PUBLIC_SITE_URL` を `site` に使う。未設定時は `https://playgic.pages.dev`。別オリジンで出すときは `.env` の `PUBLIC_SITE_URL` をその URL にする。`.env.example` の見本は `https://example.com` のままにする。
 3. `public/robots.txt` の Sitemap 行を、そのオリジンの `/sitemap-index.xml` に変える。
 4. `public/manifest.webmanifest` の `name`、`short_name`、`description`、`theme_color` を `site.ts` と揃える。
 5. `public/favicon.svg` の色と形を差し替える。`public/sw.js` の `CACHE` もサイト名に変える。

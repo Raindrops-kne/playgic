@@ -33,6 +33,30 @@ import ShisenSho from '../../components/games/ShisenSho.astro';
 import Reflex from '../../components/games/Reflex.astro';
 import Digit from '../../components/games/Digit.astro';
 import Sequence from '../../components/games/Sequence.astro';
+import LiarsDice from '../../components/games/LiarsDice.astro';
+import ShipCaptainCrew from '../../components/games/ShipCaptainCrew.astro';
+import TwentySix from '../../components/games/TwentySix.astro';
+import CeeLo from '../../components/games/CeeLo.astro';
+import Bunco from '../../components/games/Bunco.astro';
+import RoyalGameOfUr from '../../components/games/RoyalGameOfUr.astro';
+import Fanorona from '../../components/games/Fanorona.astro';
+import BaghChal from '../../components/games/BaghChal.astro';
+import Hnefatafl from '../../components/games/Hnefatafl.astro';
+import Surakarta from '../../components/games/Surakarta.astro';
+import Konane from '../../components/games/Konane.astro';
+import MuTorere from '../../components/games/MuTorere.astro';
+import Alquerque from '../../components/games/Alquerque.astro';
+import HasamiShogi from '../../components/games/HasamiShogi.astro';
+import Tabula from '../../components/games/Tabula.astro';
+import FreeCell from '../../components/games/FreeCell.astro';
+import PyramidSolitaire from '../../components/games/PyramidSolitaire.astro';
+import GolfSolitaire from '../../components/games/GolfSolitaire.astro';
+import ClockPatience from '../../components/games/ClockPatience.astro';
+import PegSolitaire from '../../components/games/PegSolitaire.astro';
+import TowerOfHanoi from '../../components/games/TowerOfHanoi.astro';
+import Mastermind from '../../components/games/Mastermind.astro';
+import Kakuro from '../../components/games/Kakuro.astro';
+import Hashiwokakero from '../../components/games/Hashiwokakero.astro';
 
 export function getStaticPaths() {
   return GAMES.map((game) => ({ params: { slug: game.slug }, props: { slug: game.slug } }));
@@ -152,4 +176,28 @@ const jsonLd = JSON.stringify({
   {slug === 'reflex' && <Reflex />}
   {slug === 'digit' && <Digit />}
   {slug === 'sequence' && <Sequence />}
+  {slug === 'liars-dice' && <LiarsDice />}
+  {slug === 'ship-captain-crew' && <ShipCaptainCrew />}
+  {slug === 'twenty-six' && <TwentySix />}
+  {slug === 'cee-lo' && <CeeLo />}
+  {slug === 'bunco' && <Bunco />}
+  {slug === 'royal-game-of-ur' && <RoyalGameOfUr />}
+  {slug === 'fanorona' && <Fanorona />}
+  {slug === 'bagh-chal' && <BaghChal />}
+  {slug === 'hnefatafl' && <Hnefatafl />}
+  {slug === 'surakarta' && <Surakarta />}
+  {slug === 'konane' && <Konane />}
+  {slug === 'mu-torere' && <MuTorere />}
+  {slug === 'alquerque' && <Alquerque />}
+  {slug === 'hasami-shogi' && <HasamiShogi />}
+  {slug === 'tabula' && <Tabula />}
+  {slug === 'freecell' && <FreeCell />}
+  {slug === 'pyramid-solitaire' && <PyramidSolitaire />}
+  {slug === 'golf-solitaire' && <GolfSolitaire />}
+  {slug === 'clock-patience' && <ClockPatience />}
+  {slug === 'peg-solitaire' && <PegSolitaire />}
+  {slug === 'tower-of-hanoi' && <TowerOfHanoi />}
+  {slug === 'mastermind' && <Mastermind />}
+  {slug === 'kakuro' && <Kakuro />}
+  {slug === 'hashiwokakero' && <Hashiwokakero />}
 </BaseLayout>
