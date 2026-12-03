@@ -126,6 +126,7 @@
 
 - パッケージ名 `playgic`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
 - 公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` の `site` は `PUBLIC_SITE_URL` が無いときこの値。ビルドは `@astrojs/sitemap` で `sitemap-index.xml` を出す。
+- `src/layouts/BaseLayout.astro` の `<head>` に `google-site-verification` があり、content は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。全ページに出る。
 - `public/sw.js` のキャッシュ名は `playgic-static-v1`。登録は本番ビルドのときだけ。
 - `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。
 - `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
@@ -144,9 +145,9 @@
 
 ### 共通レイアウト
 
-- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、スリムヘッダー、戦績モーダル、フッター、本番時だけの Service Worker。
+- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、スリムヘッダー、戦績モーダル、フッター、本番時だけの Service Worker。
 - **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
-- **移植時の差し替えポイント**: `site.ts`、フッターの姉妹サイト URL、ヘッダーのリンク文言。
+- **移植時の差し替えポイント**: `site.ts`、フッターの姉妹サイト URL、ヘッダーのリンク文言、`google-site-verification` の content。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### ゲームカタログ
