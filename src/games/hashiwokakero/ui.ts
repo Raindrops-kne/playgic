@@ -1,5 +1,8 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { ripple } from '../../components/game-ui/fx';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { HASHI_STAGES, hashiSolved, toggleBridge, type Bridge, type Island } from './logic';
+import { onRuleset, readRuleset } from '../shared/ruleset';
+import { festivalBridge, HASHI_STAGES, hashiSolved, toggleBridge, type Bridge, type Island } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -10,10 +13,12 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
     const puzzle = HASHI_STAGES[stage] ?? HASHI_STAGES[0]!;
     const islands = puzzle.islands;
     let bridges: Bridge[] = [];
@@ -27,12 +32,13 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, grid, actions, el('p', 'legend', '島の数字だけ橋をかけ、交差せず、全部を一つの島続きにします。'));
+    root.replaceChildren(status, grid, actions);
 
     const used = (index: number) => bridges.reduce((sum, bridge) => sum + (bridge.a === index || bridge.b === index ? bridge.count : 0), 0);
 
     const paint = () => {
-      status.textContent = done ? '終局' : `${puzzle.name}　${seconds}秒`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = done ? `終局${mark}` : `${puzzle.name}　${seconds}秒${mark}`;
       grid.className = `board-grid t${cols}`;
       grid.replaceChildren();
       for (let row = 0; row < rows; row += 1) {
@@ -43,7 +49,7 @@ export function mount(root: HTMLElement): void {
             continue;
           }
           const island = islands[index]!;
-          const node = button(String(island.need), `sq${picked === index ? ' is-on' : ' legal'}${used(index) === island.need ? ' given' : ''}`, () => choose(index));
+          const node = button(String(island.need), `sq puzzle-num${picked === index ? ' is-on' : ' legal'}${used(index) === island.need ? ' given' : ''}`, () => choose(index));
           node.disabled = done;
           grid.append(node);
         }
@@ -63,7 +69,7 @@ export function mount(root: HTMLElement): void {
         timer = window.setInterval(() => {
           if (!alive() || done) return;
           seconds += 1;
-          status.textContent = `${puzzle.name}　${seconds}秒`;
+          status.textContent = `${puzzle.name}　${seconds}秒${festival ? '　変則' : ''}`;
         }, 1000);
       }
       if (picked === null || picked === index) {
@@ -72,7 +78,10 @@ export function mount(root: HTMLElement): void {
         return;
       }
       const next = toggleBridge(islands, bridges, picked, index);
-      if (next) bridges = next;
+      if (next) {
+        bridges = festival ? festivalBridge(islands, next) : next;
+        ripple(grid);
+      } else playSound('click');
       picked = null;
       if (hashiSolved(islands, bridges)) {
         done = true;

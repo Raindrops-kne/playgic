@@ -7,9 +7,10 @@ interface Props {
   description?: string;
   jsonLd?: string;
   ogType?: 'website' | 'article';
+  play?: boolean;
 }
 
-const { title = SITE_NAME, description = SITE_DESCRIPTION, jsonLd, ogType = 'website' } = Astro.props;
+const { title = SITE_NAME, description = SITE_DESCRIPTION, jsonLd, ogType = 'website', play = false } = Astro.props;
 const documentTitle = title.startsWith(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const websiteLd = JSON.stringify({
@@ -29,6 +30,13 @@ const websiteLd = JSON.stringify({
     <meta name="description" content={description} />
     <meta name="google-site-verification" content="N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk" />
     <meta name="theme-color" content={THEME_COLOR} />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('playgic_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (error) {
+        /* 保存できない端末ではライトのまま */
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
@@ -48,18 +56,19 @@ const websiteLd = JSON.stringify({
     <script type="application/ld+json" is:inline set:html={websiteLd} />
     {jsonLd && <script type="application/ld+json" is:inline set:html={jsonLd} />}
   </head>
-  <body class="flex min-h-dvh flex-col bg-paper font-sans text-ink antialiased">
+  <body class:list={['flex min-h-dvh flex-col bg-paper font-sans text-ink antialiased', { 'play-page': play }]}>
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-paper focus:px-3 focus:py-2"
     >
       本文へスキップ
     </a>
-    <header class="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+    <header class="site-header sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
       <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <a href="/" class="logo text-ink">Playgic</a>
         <nav aria-label="主要" class="flex items-center gap-5">
           <a href="/#library" class="text-sm tracking-wide text-ink">ゲーム一覧</a>
+          <button class="theme-toggle nav-btn" type="button" aria-pressed="false">ダーク</button>
           <button id="stats-open" class="nav-btn" type="button">戦績・記録</button>
         </nav>
       </div>
@@ -67,7 +76,7 @@ const websiteLd = JSON.stringify({
     <main id="main" class="flex-1">
       <slot />
     </main>
-    <footer class="mt-auto border-t border-line">
+    <footer class="site-footer mt-auto border-t border-line">
       <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-stone sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>© {new Date().getFullYear()} {SITE_NAME}</p>
         <nav aria-label="フッター" class="flex flex-wrap gap-x-4 gap-y-2">
@@ -91,6 +100,7 @@ const websiteLd = JSON.stringify({
     <script>
       import { GAMES } from '../data/games';
       import { formatRecord, statsFor } from '../games/shared/stats';
+      import { bindThemeToggles } from '../games/shared/theme';
 
       const dialog = document.querySelector<HTMLDialogElement>('#stats-dialog');
       const body = document.querySelector('#stats-body');
@@ -123,16 +133,40 @@ const websiteLd = JSON.stringify({
       }
 
       bindStats();
-      document.addEventListener('astro:page-load', bindStats);
+      bindThemeToggles();
+      document.addEventListener('astro:page-load', () => {
+        bindStats();
+        bindThemeToggles();
+      });
       document.addEventListener('playgic-stats', () => {
         if (dialog?.open) renderStats();
       });
     </script>
     <script>
-      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js');
-        });
+      if ('serviceWorker' in navigator) {
+        if (import.meta.env.PROD) {
+          let hadController = Boolean(navigator.serviceWorker.controller);
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController) {
+              hadController = true;
+              return;
+            }
+            window.location.reload();
+          });
+          window.addEventListener('load', () => {
+            void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registration) => registration.update());
+          });
+        } else {
+          void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+            const controlled = Boolean(navigator.serviceWorker.controller);
+            await Promise.all(registrations.map((registration) => registration.unregister()));
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((key) => caches.delete(key)));
+            }
+            if (controlled) window.location.reload();
+          });
+        }
       }
     </script>
   </body>

@@ -48,7 +48,7 @@ function jumpsFrom(board: readonly number[], from: number, seat: 1 | 2, taken: n
   return moves;
 }
 
-export function alqMoves(board: readonly number[], seat: 1 | 2): AlqMove[] {
+export function alqMoves(board: readonly number[], seat: 1 | 2, mustCapture = true): AlqMove[] {
   const jumps: AlqMove[] = [];
   const quiet: AlqMove[] = [];
   board.forEach((cell, from) => {
@@ -64,7 +64,15 @@ export function alqMoves(board: readonly number[], seat: 1 | 2): AlqMove[] {
       if (board[to] === 0) quiet.push({ from, path: [to], taken: [] });
     }
   });
-  return jumps.length ? jumps : quiet;
+  return mustCapture && jumps.length ? jumps : jumps.concat(quiet);
+}
+
+export function alqBloom(board: readonly number[], seat: 1 | 2): number[] {
+  const hole = board.findIndex((cell) => cell === 0);
+  if (hole < 0) return board.slice();
+  const next = board.slice();
+  next[hole] = seat;
+  return next;
 }
 
 export function applyAlq(board: readonly number[], move: AlqMove): number[] {

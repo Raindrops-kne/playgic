@@ -1,3 +1,5 @@
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   announce,
   currentMode,
@@ -9,9 +11,9 @@ import {
   seatName,
   session,
   showResult,
-  sleep,
   type PlayMode,
 } from '../shared/shell';
+import { chipTray } from '../shared/pile';
 import {
   ADJ,
   MORRIS_POINTS,
@@ -35,26 +37,33 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
-    let state: Morris = initialMorris();
+    const festival = readRuleset() === 'variant';
+    let state: Morris = initialMorris(true, festival);
     let selected: number | null = null;
     const alive = () => life.alive(token);
     const human = (player: number) => mode === 'local' || player === 1;
     const status = el('p', 'status-line');
+    const hands = el('div', 'chip-bank');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('class', 'fit-svg');
-    root.replaceChildren(status, svg, el('p', 'legend', '金色が、いま置ける・動ける・除ける場所です。'));
+    root.replaceChildren(status, hands, svg);
 
     const paint = () => {
       if (!alive()) return;
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      const phase = state.phase === 'remove' ? '駒を1つ除ける' : state.phase === 'place' ? '駒を置く' : '駒を動かす';
+      const phase = state.phase === 'remove' ? (state.surge ? '駒を2つ除ける' : '駒を1つ除ける') : state.phase === 'place' ? '駒を置く' : '駒を動かす';
       status.textContent = state.winner
         ? '終局'
-        : `${names[state.turn - 1]}の番　${phase}　${names[0]} 手駒${state.hand[0]} 盤${pieceCount(state.board, 1)}　${names[1]} 手駒${state.hand[1]} 盤${pieceCount(state.board, 2)}`;
+        : `${names[state.turn - 1]}の番　${phase}　${names[0]} 手駒${state.hand[0]} 盤${pieceCount(state.board, 1)}　${names[1]} 手駒${state.hand[1]} 盤${pieceCount(state.board, 2)}${state.surge ? '　変則' : ''}`;
+      hands.replaceChildren(
+        chipTray(`${names[0]}の手`, state.hand[0], 'seed seed-dark', 9),
+        chipTray(`${names[1]}の手`, state.hand[1], 'seed seed-light', 9),
+      );
       svg.replaceChildren();
       const seen = new Set<string>();
       for (let index = 0; index < 24; index += 1) {
@@ -95,6 +104,7 @@ export function mount(root: HTMLElement): void {
         dot.setAttribute('cy', String(y));
         dot.setAttribute('r', piece ? '3.3' : '2.1');
         dot.setAttribute('fill', piece === 1 ? '#1c1917' : piece === 2 ? '#9a3412' : targets.has(index) ? '#f3e6c4' : '#fff');
+        dot.dataset.index = String(index);
         dot.setAttribute('stroke', index === selected ? '#a16207' : '#1c1917');
         dot.setAttribute('stroke-width', targets.has(index) || index === selected ? '1.6' : '1');
         if (targets.has(index) || (state.phase === 'move' && piece === state.turn && human(state.turn))) {
@@ -144,12 +154,19 @@ export function mount(root: HTMLElement): void {
 
     const aiContinue = async () => {
       while (alive() && !state.winner && !human(state.turn)) {
-        await sleep(260);
-        if (!alive() || state.winner) return;
-        const next = applyMorris(state, aiMorris(state));
+        const action = aiMorris(state);
+        const next = applyMorris(state, action);
         if (!next) return;
-        state = next;
-        paint();
+        await playAiBeat({
+          alive,
+          aim: () => svg.querySelector(`[data-index="${action.index}"]`),
+          sound: 'click',
+          tone: next.phase === 'remove' ? 'good' : 'calm',
+          act: () => {
+            state = next;
+            paint();
+          },
+        });
       }
       if (state.winner) finish();
     };

@@ -20,7 +20,7 @@ export function dropDisc(board: readonly number[], col: number, player: number):
   return { board: next, row };
 }
 
-export function connectLine(board: readonly number[], row: number, col: number): Array<[number, number]> | null {
+export function connectLine(board: readonly number[], row: number, col: number, need = 4): Array<[number, number]> | null {
   const player = board[row * COLS + col];
   if (!player) return null;
   const dirs: Array<[number, number]> = [[1, 0], [0, 1], [1, 1], [1, -1]];
@@ -35,7 +35,7 @@ export function connectLine(board: readonly number[], row: number, col: number):
         c += dc * sign;
       }
     }
-    if (cells.length >= 4) return cells;
+    if (cells.length >= need) return cells;
   }
   return null;
 }
@@ -66,7 +66,7 @@ function windowScore(board: readonly number[], player: number): number {
   return score;
 }
 
-function search(board: readonly number[], depth: number, alpha: number, beta: number, me: number, turn: number): number {
+function search(board: readonly number[], depth: number, alpha: number, beta: number, me: number, turn: number, need = 4): number {
   const moves = legalColumns(board);
   if (moves.length === 0) return 0;
   const opp = turn === 1 ? 2 : 1;
@@ -75,7 +75,7 @@ function search(board: readonly number[], depth: number, alpha: number, beta: nu
     if (row === null) continue;
     const trial = board.slice();
     trial[row * COLS + col] = turn;
-    if (connectLine(trial, row, col)) return turn === me ? 100000 + depth : -100000 - depth;
+    if (connectLine(trial, row, col, need)) return turn === me ? 100000 + depth : -100000 - depth;
   }
   if (depth === 0) return windowScore(board, me);
   let a = alpha;
@@ -85,7 +85,7 @@ function search(board: readonly number[], depth: number, alpha: number, beta: nu
     for (const col of moves) {
       const next = dropDisc(board, col, turn);
       if (!next) continue;
-      value = Math.max(value, search(next.board, depth - 1, a, b, me, opp));
+      value = Math.max(value, search(next.board, depth - 1, a, b, me, opp, need));
       a = Math.max(a, value);
       if (a >= b) break;
     }
@@ -95,26 +95,26 @@ function search(board: readonly number[], depth: number, alpha: number, beta: nu
   for (const col of moves) {
     const next = dropDisc(board, col, turn);
     if (!next) continue;
-    value = Math.min(value, search(next.board, depth - 1, a, b, me, opp));
+    value = Math.min(value, search(next.board, depth - 1, a, b, me, opp, need));
     b = Math.min(b, value);
     if (a >= b) break;
   }
   return value;
 }
 
-export function aiConnect(board: readonly number[], player: number): number {
+export function aiConnect(board: readonly number[], player: number, need = 4): number {
   const moves = legalColumns(board);
   let best = moves[0] ?? 3;
   let bestScore = -Infinity;
   for (const col of moves) {
     const next = dropDisc(board, col, player);
     if (!next) continue;
-    if (connectLine(next.board, next.row, col)) return col;
+    if (connectLine(next.board, next.row, col, need)) return col;
   }
   for (const col of moves) {
     const next = dropDisc(board, col, player);
     if (!next) continue;
-    const score = search(next.board, 3, -Infinity, Infinity, player, player === 1 ? 2 : 1);
+    const score = search(next.board, 3, -Infinity, Infinity, player, player === 1 ? 2 : 1, need);
     if (score > bestScore) {
       bestScore = score;
       best = col;

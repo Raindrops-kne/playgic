@@ -28,10 +28,35 @@ export function pyramidExposed(present: readonly boolean[], index: number): bool
   return true;
 }
 
-export function pyramidPair(left: Card, right: Card): boolean {
-  return left.rank + right.rank === 13;
+export function pyramidPair(left: Card, right: Card, sum = 13): boolean {
+  return left.rank + right.rank === sum;
 }
 
-export function pyramidKing(card: Card): boolean {
-  return card.rank === 13;
+export function nextPyramidClear(
+  present: readonly boolean[],
+  pyramid: readonly (Card | null | undefined)[],
+  waste: readonly Card[],
+): Array<number | 'waste'> {
+  const open: Array<number | 'waste'> = [];
+  present.forEach((on, index) => {
+    if (on && pyramid[index] && pyramidExposed(present, index)) open.push(index);
+  });
+  if (waste[0]) open.push('waste');
+  const cardOf = (index: number | 'waste') => (index === 'waste' ? waste[0] : pyramid[index]);
+  for (const index of open) {
+    const card = cardOf(index);
+    if (card && pyramidKing(card, 13)) return [index];
+  }
+  for (let left = 0; left < open.length; left += 1) {
+    for (let right = left + 1; right < open.length; right += 1) {
+      const a = cardOf(open[left]!);
+      const b = cardOf(open[right]!);
+      if (a && b && pyramidPair(a, b, 13)) return [open[left]!, open[right]!];
+    }
+  }
+  return [];
+}
+
+export function pyramidKing(card: Card, sum = 13): boolean {
+  return card.rank === sum;
 }

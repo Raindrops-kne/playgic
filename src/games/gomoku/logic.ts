@@ -11,7 +11,7 @@ export function gomokuIndex(row: number, col: number): number {
   return row * G_SIZE + col;
 }
 
-export function gomokuLine(board: readonly number[], index: number): number[] | null {
+export function gomokuLine(board: readonly number[], index: number, need = 5): number[] | null {
   const player = board[index];
   if (!player) return null;
   const row = Math.floor(index / G_SIZE);
@@ -27,7 +27,7 @@ export function gomokuLine(board: readonly number[], index: number): number[] | 
         c += dc * sign;
       }
     }
-    if (cells.length >= 5) return cells;
+    if (cells.length >= need) return cells;
   }
   return null;
 }
@@ -97,18 +97,18 @@ function evaluate(board: readonly number[], me: number): number {
   return score;
 }
 
-export function aiGomoku(board: readonly number[], player: number): number {
+export function aiGomoku(board: readonly number[], player: number, need = 5): number {
   const spots = candidates(board);
   const opp = player === 1 ? 2 : 1;
   for (const index of spots) {
     const trial = board.slice();
     trial[index] = player;
-    if (gomokuLine(trial, index)) return index;
+    if (gomokuLine(trial, index, need)) return index;
   }
   const blocks = spots.filter((index) => {
     const trial = board.slice();
     trial[index] = opp;
-    return gomokuLine(trial, index) !== null;
+    return gomokuLine(trial, index, need) !== null;
   });
   if (blocks.length > 0) return blocks[0] ?? spots[0] ?? gomokuIndex(7, 7);
   const ranked = spots
@@ -124,7 +124,7 @@ export function aiGomoku(board: readonly number[], player: number): number {
   for (const candidate of ranked) {
     const after = board.slice();
     after[candidate.index] = player;
-    if (gomokuLine(after, candidate.index)) return candidate.index;
+    if (gomokuLine(after, candidate.index, need)) return candidate.index;
     const replies = candidates(after)
       .map((index) => {
         const reply = after.slice();

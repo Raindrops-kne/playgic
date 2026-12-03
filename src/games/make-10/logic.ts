@@ -7,7 +7,7 @@ function nearTen(value: number): boolean {
   return Math.abs(value - 10) < 1e-6;
 }
 
-export function solveTen(numbers: readonly number[]): string | null {
+export function solveTen(numbers: readonly number[], additive = false): string | null {
   const walk = (items: Piece[]): string | null => {
     const only = items[0];
     if (items.length === 1 && only) return nearTen(only.value) ? only.text : null;
@@ -21,9 +21,11 @@ export function solveTen(numbers: readonly number[]): string | null {
         const options: Piece[] = [
           { value: a.value + b.value, text: `(${a.text}+${b.text})` },
           { value: a.value - b.value, text: `(${a.text}-${b.text})` },
-          { value: a.value * b.value, text: `(${a.text}×${b.text})` },
         ];
-        if (Math.abs(b.value) > 1e-9) options.push({ value: a.value / b.value, text: `(${a.text}÷${b.text})` });
+        if (!additive) {
+          options.push({ value: a.value * b.value, text: `(${a.text}×${b.text})` });
+          if (Math.abs(b.value) > 1e-9) options.push({ value: a.value / b.value, text: `(${a.text}÷${b.text})` });
+        }
         for (const option of options) {
           const hit = walk([...rest, option]);
           if (hit) return hit;
@@ -35,10 +37,10 @@ export function solveTen(numbers: readonly number[]): string | null {
   return walk(numbers.map((value) => ({ value, text: String(value) })));
 }
 
-export function dealTen(rng: () => number = Math.random): { numbers: number[]; sample: string } {
+export function dealTen(rng: () => number = Math.random, additive = false): { numbers: number[]; sample: string } {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const numbers = Array.from({ length: 4 }, () => 1 + Math.floor(rng() * 9));
-    const sample = solveTen(numbers);
+    const sample = solveTen(numbers, additive);
     if (sample) return { numbers, sample };
   }
   return { numbers: [1, 2, 3, 4], sample: '((1+2)+3)+4' };

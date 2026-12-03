@@ -19,6 +19,16 @@ export function ceeName(rank: number): string {
   return '役なし';
 }
 
+/** 4個以上なら、1個を除いた3個のうち一番強い役。 */
+export function ceeBest(dice: readonly number[]): number {
+  if (dice.length <= 3) return ceeRank(dice);
+  let best = 0;
+  for (let skip = 0; skip < dice.length; skip += 1) {
+    best = Math.max(best, ceeRank(dice.filter((_, index) => index !== skip)));
+  }
+  return best;
+}
+
 export function keepCee(rank: number, rollsLeft: number): boolean {
   if (rollsLeft <= 0) return true;
   if (rank >= 80) return true;

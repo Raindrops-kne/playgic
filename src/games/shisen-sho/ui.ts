@@ -1,4 +1,7 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { flash } from '../../components/game-ui/fx';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult, sleep } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { clearTiles, dealShisen, findPath, firstPair, SHISEN_GLYPH, shisenCleared } from './logic';
 
 export function mount(root: HTMLElement): void {
@@ -9,10 +12,13 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
+    const maxTurns = 2;
     let grid = dealShisen().grid;
     let selected: [number, number] | null = null;
     let hint: [[number, number], [number, number]] | null = null;
@@ -24,19 +30,20 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const board = el('div', 'board-grid');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, board, actions, el('p', 'legend', '同じ牌を、2回以内の曲がりで結びます。金色がヒントです。'));
+    root.replaceChildren(status, board, actions);
 
     const tick = window.setInterval(() => {
       if (!alive() || !started || done) return;
       seconds += 1;
-      status.textContent = `${seconds}秒`;
+      status.textContent = `${seconds}秒${festival ? '　変則' : ''}`;
     }, 1000);
 
     const keyOf = (cell: [number, number]) => `${cell[0]},${cell[1]}`;
 
     const paint = () => {
       const cols = grid[0]?.length ?? 1;
-      status.textContent = done ? `全消し　${seconds}秒` : `${seconds}秒`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = done ? `全消し　${seconds}秒${mark}` : `${seconds}秒${mark}`;
       board.className = `board-grid t${cols}`;
       board.replaceChildren();
       const hinted = new Set(hint ? [keyOf(hint[0]), keyOf(hint[1])] : []);
@@ -49,7 +56,10 @@ export function mount(root: HTMLElement): void {
           if (value === 0) {
             cell.disabled = true;
             cell.classList.add('given');
-          } else cell.textContent = SHISEN_GLYPH[value] ?? String(value);
+          } else {
+            const tile = el('span', 'mj', SHISEN_GLYPH[value] ?? String(value));
+            cell.append(tile);
+          }
           if (selected && selected[0] === rowIndex && selected[1] === colIndex) cell.classList.add('is-on');
           if (hinted.has(keyOf([rowIndex, colIndex]))) cell.classList.add('legal');
           if (lit.has(keyOf([rowIndex, colIndex]))) cell.classList.add('win');
@@ -59,11 +69,11 @@ export function mount(root: HTMLElement): void {
       });
       actions.replaceChildren(
         button('ヒント', 'btn', () => {
-          hint = firstPair(grid);
+          hint = firstPair(grid, maxTurns);
           paint();
         }),
         button('並べ直す', 'btn', () => {
-          grid = reshuffle(grid);
+          grid = reshuffle(grid, maxTurns);
           selected = null;
           hint = null;
           paint();
@@ -85,7 +95,7 @@ export function mount(root: HTMLElement): void {
         paint();
         return;
       }
-      const route = findPath(grid, selected, [row, col]);
+      const route = findPath(grid, selected, [row, col], maxTurns);
       if (!route) {
         selected = [row, col];
         paint();
@@ -95,7 +105,9 @@ export function mount(root: HTMLElement): void {
       path = route;
       paint();
       await sleep(280);
-      const next = clearTiles(grid, selected, [row, col]);
+      playSound('deal');
+      flash(board);
+      const next = clearTiles(grid, selected, [row, col], maxTurns, festival);
       path = [];
       selected = null;
       hint = null;
@@ -118,7 +130,7 @@ export function mount(root: HTMLElement): void {
   }
 }
 
-function reshuffle(grid: number[][]): number[][] {
+function reshuffle(grid: number[][], maxTurns = 2): number[][] {
   const spots: [number, number][] = [];
   const values: number[] = [];
   grid.forEach((row, rowIndex) => {
@@ -143,7 +155,7 @@ function reshuffle(grid: number[][]): number[][] {
       const line = next[spot[0]];
       if (line) line[spot[1]] = bag[index] ?? 0;
     });
-    if (firstPair(next) || values.length === 0) return next;
+    if (firstPair(next, maxTurns) || values.length === 0) return next;
   }
   return next;
 }

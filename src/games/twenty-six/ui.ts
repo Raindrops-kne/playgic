@@ -1,6 +1,9 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, sleep, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, type PlayMode,
 } from '../shared/shell';
 import { countTarget, rollTen, scoreTwentySix, targetForRound, TWENTY_SIX_ROUNDS } from './logic';
 
@@ -17,10 +20,13 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const variant = readRuleset() === 'variant';
+    const diceCount = variant ? 13 : 10;
     const matches = [0, 0];
     let round = 0;
     let seat = 0;
@@ -31,14 +37,15 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const row = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, row, actions, el('p', 'legend', 'そのラウンドの目が出た個数を積み、26個でボーナス。150点が目標。'));
+    root.replaceChildren(status, row, actions);
 
     const paint = () => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
       const target = targetForRound(round);
+      const scores = `${scoreTwentySix(matches[0] ?? 0)}-${scoreTwentySix(matches[1] ?? 0)}`;
       status.textContent = done
         ? '終局'
-        : `${names[seat]}　ラウンド ${round + 1}　目 ${target}　${scoreTwentySix(matches[0] ?? 0)}点`;
+        : `${names[seat]}　ラウンド ${round + 1}　目 ${target}　${scores}${variant ? '　変則' : ''}`;
       if (dice.length) renderDice(row, dice);
       else row.replaceChildren();
       actions.replaceChildren(button('振る', 'btn primary', () => void roll()));
@@ -58,24 +65,41 @@ export function mount(root: HTMLElement): void {
       });
     };
 
-    const roll = async () => {
-      if (done) return;
-      dice = rollTen();
-      matches[seat] = (matches[seat] ?? 0) + countTarget(dice, targetForRound(round));
+    const throwDice = () => {
+      dice = rollTen(Math.random, diceCount);
+      const hit = countTarget(dice, targetForRound(round));
+      matches[seat] = (matches[seat] ?? 0) + hit * (variant && hit >= 3 ? 2 : 1);
       if (seat < seats - 1) seat += 1;
       else {
         seat = 0;
         round += 1;
       }
       paint();
+      row.querySelectorAll('.die').forEach((die) => die.classList.add('is-rolling'));
+    };
+
+    const roll = async () => {
+      if (done) return;
+      if (!human()) {
+        await playAiBeat({
+          alive,
+          sound: 'dice',
+          tone: 'calm',
+          aim: () => row,
+          act: () => {
+            throwDice();
+          },
+        });
+      } else {
+        playSound('dice');
+        throwDice();
+      }
+      if (!alive() || done) return;
       if (round >= TWENTY_SIX_ROUNDS) {
         finish();
         return;
       }
-      if (alive() && !human()) {
-        await sleep(280);
-        if (alive()) void roll();
-      }
+      if (!human()) void roll();
     };
 
     paint();

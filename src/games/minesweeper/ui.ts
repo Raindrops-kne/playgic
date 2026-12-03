@@ -1,5 +1,6 @@
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { layMines, mineCleared, MINE_LEVELS, revealFrom, type MineRules } from './logic';
+import { festivalRing, layMines, mineCleared, MINE_LEVELS, revealFrom, type MineRules } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -10,10 +11,12 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
     const rules: MineRules = MINE_LEVELS[level];
     let counts: number[] | null = null;
     let revealed = Array.from({ length: rules.rows * rules.cols }, () => false);
@@ -25,22 +28,22 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, actions, grid, el('p', 'legend', '最初のマスは地雷ではありません。旗を立ててから開けます。'));
+    root.replaceChildren(status, actions, grid);
 
     const tick = window.setInterval(() => {
       if (!alive() || !running || done) return;
       seconds += 1;
-      status.textContent = `${level === 'easy' ? '初級' : '中級'}　${seconds}秒`;
+      status.textContent = `${level === 'easy' ? '初級' : '中級'}　地雷 ${rules.mines}　${seconds}秒${festival ? '　変則' : ''}`;
     }, 1000);
 
     const paint = () => {
-      status.textContent = done ? `終了　${seconds}秒` : `${level === 'easy' ? '初級' : '中級'}　${seconds}秒`;
+      status.textContent = done ? `終了　${seconds}秒` : `${level === 'easy' ? '初級' : '中級'}　地雷 ${rules.mines}　${seconds}秒${festival ? '　変則' : ''}`;
       grid.className = `board-grid t${rules.cols}`;
       grid.replaceChildren();
       revealed.forEach((open, index) => {
         const cell = document.createElement('button');
         cell.type = 'button';
-        cell.className = 'sq mine';
+        cell.className = 'sq mine puzzle-num';
         const count = counts?.[index] ?? 0;
         if (flags[index] && !open) {
           cell.classList.add('mark');
@@ -96,7 +99,9 @@ export function mount(root: HTMLElement): void {
         saveResult({ win: false });
         return;
       }
+      const before = revealed.slice();
       revealed = revealFrom(counts, revealed, index, rules.cols, rules.rows);
+      if (festival) revealed = festivalRing(counts, before, revealed, rules.cols, rules.rows);
       if (mineCleared(counts, revealed)) {
         done = true;
         paint();

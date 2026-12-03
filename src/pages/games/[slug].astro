@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getGame, GAMES } from '../../data/games';
+import { relatedItems } from '../../utils/addons/related-items';
 import Yahtzee from '../../components/games/Yahtzee.astro';
 import NumberMatch from '../../components/games/NumberMatch.astro';
 import Mancala from '../../components/games/Mancala.astro';
@@ -65,6 +66,15 @@ export function getStaticPaths() {
 const { slug } = Astro.props;
 const game = getGame(slug);
 if (!game) throw new Error(`unknown game: ${slug}`);
+const tagged = GAMES.map((item) => ({
+  ...item,
+  id: item.slug,
+  tags: [item.category, item.versus ? 'versus' : 'solo'],
+}));
+const currentTagged = tagged.find((item) => item.id === game.slug);
+const related = currentTagged ? relatedItems(currentTagged, tagged, 4) : [];
+const duel = game.versus || game.slug === 'blackjack';
+const rulesetGame = Boolean(game.variant);
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -85,64 +95,126 @@ const jsonLd = JSON.stringify({
 }).replaceAll('<', '\\u003c');
 ---
 
-<BaseLayout title={game.title} description={game.description} jsonLd={jsonLd}>
-  <article class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-    <p class="kicker">{game.origin}</p>
-    <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
-      <h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">{game.title}</h1>
+<BaseLayout play title={game.title} description={game.description} jsonLd={jsonLd}>
+  <div class="cabinet">
+    <header class="cabinet-bar">
+      <a href="/" class="cabinet-icon" aria-label="ゲーム一覧へ戻る">←</a>
+      <h1 class="cabinet-title">{game.title}</h1>
+      <p id="game-hud" class="cabinet-hud"></p>
       {
         game.versus && (
           <div class="mode-switch" role="group" aria-label="対戦モード">
-            <button type="button" data-set-mode="ai" class="is-on">VS AI</button>
-            <button type="button" data-set-mode="local">
-              {game.localLabel}
+            <button type="button" data-set-mode="ai" class="is-on cabinet-icon" aria-label="AIと対戦">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <rect x="5" y="7" width="14" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+                <path d="M9 12h.01M15 12h.01M12 3v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                <circle cx="12" cy="3" r="1.2" fill="currentColor"></circle>
+              </svg>
+            </button>
+            <button type="button" data-set-mode="local" class="cabinet-icon" aria-label={game.localLabel} title={game.localLabel}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <circle cx="8" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+                <circle cx="16" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+                <path d="M4.5 17c.6-2 2.2-3 3.5-3s2.9 1 3.5 3M12.5 17c.6-2 2.2-3 3.5-3s2.9 1 3.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+              </svg>
             </button>
           </div>
         )
       }
-    </div>
-    <p class="english mt-2">{game.englishTitle}</p>
-    <p id="game-record" class="mt-3"></p>
-    <details class="rule">
-      <summary>ルール</summary>
-      <p class="mt-2 leading-relaxed">{game.rule}</p>
-    </details>
-    <p id="game-live" class="sr-only" aria-live="polite"></p>
-    <div
-      id="game-root"
-      data-slug={game.slug}
-      data-mode="ai"
-      data-score-type={game.scoreType}
-      data-score-label={game.scoreLabel}
-      data-title={game.title}
-    >
-    </div>
-    <div id="game-end" hidden></div>
-  </article>
-  <script>
-    import { refreshRecord } from '../../games/shared/shell';
-
-    function bindModes(): void {
-      const root = document.getElementById('game-root');
-      if (!root) return;
-      refreshRecord();
-      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
-        if (button.dataset.bound === '1') continue;
-        button.dataset.bound = '1';
-        button.addEventListener('click', () => {
-          const mode = button.dataset.setMode === 'local' ? 'local' : 'ai';
-          root.dataset.mode = mode;
-          document.dispatchEvent(new CustomEvent('playgic-mode', { detail: mode }));
-          for (const item of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
-            item.classList.toggle('is-on', item === button);
-          }
-        });
+      <div class="mode-switch tempo-switch" role="group" aria-label="テンポ">
+        <button type="button" data-set-tempo="normal" class="is-on cabinet-icon" aria-label="ふつうのテンポ Normal">普</button>
+        <button type="button" data-set-tempo="fast" class="cabinet-icon" aria-label="速いテンポ Fast">速</button>
+      </div>
+      {
+        rulesetGame && (
+          <div class="mode-switch rules-switch" role="group" aria-label="ルールセット">
+            <button type="button" data-set-rules="classic" class="is-on cabinet-icon" aria-label="定番ルール Classic">定</button>
+            <button type="button" data-set-rules="variant" class="cabinet-icon" aria-label="変則ルール Variant">変</button>
+          </div>
+        )
       }
-    }
+      <button id="sound-toggle" class="cabinet-icon" type="button" aria-pressed="true" aria-label="サウンドを切る">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M4 10h3l5-4v12l-5-4H4z" fill="currentColor"></path>
+          <path class="sound-wave" d="M16 9c1.2 1 1.2 5 0 6M18.5 7c2 2 2 8 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+        </svg>
+      </button>
+      <button id="cabinet-theme" class="theme-toggle cabinet-icon" type="button" aria-pressed="false" aria-label="ダークモードにする">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M16 3.2A8.2 8.2 0 1 0 20.8 16 6.6 6.6 0 0 1 16 3.2z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <button id="rules-open" class="cabinet-icon guide-open" type="button" aria-haspopup="dialog" aria-label="ガイドを開く">ガイド</button>
+    </header>
+    <div id="game-stage" class="cabinet-stage">
+      <div id="match-rail" class={duel ? 'match-rail' : 'match-rail is-hidden'}>
+        <div id="seat-you" class="seat is-active">
+          <div id="avatar-you" class="avatar-frame"></div>
+        </div>
+        <div id="seat-ai" class="seat">
+          <div id="avatar-ai" class="avatar-frame"></div>
+        </div>
+      </div>
+      <div id="table-felt" class="table-felt">
+        <p id="game-live" class="sr-only" aria-live="polite"></p>
+        <div
+          id="game-root"
+          data-slug={game.slug}
+          data-mode="ai"
+          data-score-type={game.scoreType}
+          data-score-label={game.scoreLabel}
+          data-title={game.title}
+        >
+        </div>
+      </div>
+    </div>
+    <div id="game-controls" class="cabinet-controls"></div>
+  </div>
+  <div id="game-end" hidden></div>
+  <dialog id="guide-dialog" class="play-dialog" aria-labelledby="guide-heading">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="guide-heading" class="font-serif text-2xl font-medium">{game.title}</h2>
+      <form method="dialog">
+        <button class="btn" value="close">閉じる</button>
+      </form>
+    </div>
+    <div class="guide-tabs" role="tablist" aria-label="ルールと解説">
+      <button id="tab-rules" class="is-on" type="button" role="tab" aria-selected="true" aria-controls="panel-rules">ルール</button>
+      <button id="tab-how" type="button" role="tab" aria-selected="false" aria-controls="panel-how">操作</button>
+      <button id="tab-about" type="button" role="tab" aria-selected="false" aria-controls="panel-about">解説</button>
+    </div>
+    <div id="panel-rules" role="tabpanel" aria-labelledby="tab-rules">
+      <p class="mt-3 leading-relaxed">{game.rule}</p>
+      {game.variant && <p class="mt-3 leading-relaxed">変則：{game.variant}</p>}
+    </div>
+    <div id="panel-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+      <p class="mt-3 leading-relaxed">下のバーのボタンで進めます。盤の金色や光る枠は、いま置ける場所です。獲得や消去のときは光ります。</p>
+      <p class="mt-3 leading-relaxed">ヤッツィーはサイコロをタップして残します。同じ目が複数あるときは「まとめて固定」できます。残り0回、または全部固定したら役を選びます。</p>
+      <p class="mt-3 leading-relaxed">普は落ち着いたテンポ、速は短くします。定番と変則は、上の切替があるゲームでルールが変わります。内容はルールのタブです。ライトとダーク、テンポ、ルールセットはこの端末に残ります。</p>
+    </div>
+    <div id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <p class="english mt-3">{game.englishTitle}</p>
+      <p class="mt-3 leading-relaxed">{game.description}</p>
+      <p class="kicker mt-3">{game.origin}　{game.players}　{game.playTime}</p>
+      <p id="game-record" class="mt-2"></p>
+      <h3 class="mt-5 font-serif text-lg font-medium">関連ゲーム</h3>
+      <ul class="related-list">
+        {
+          related.map((item) => (
+            <li>
+              <a href={`/games/${item.slug}`}>{item.title}</a>
+              <span>{item.tagline}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </dialog>
+  <script>
+    import { bindCabinet } from '../../components/game-ui/cabinet';
 
-    bindModes();
-    document.addEventListener('astro:page-load', bindModes);
-    document.addEventListener('playgic-stats', () => refreshRecord());
+    bindCabinet();
+    document.addEventListener('astro:page-load', bindCabinet);
   </script>
   {slug === 'yahtzee' && <Yahtzee />}
   {slug === 'number-match' && <NumberMatch />}

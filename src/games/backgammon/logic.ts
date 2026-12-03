@@ -77,7 +77,23 @@ function stepsForDie(state: Backgammon, die: number): Step[] {
   return found;
 }
 
-export function applyStep(state: Backgammon, step: Step): Backgammon {
+function hitBlot(board: number[], bar: [number, number], point: number, player: 0 | 1): boolean {
+  if (point < 0 || point > 23) return false;
+  const dest = board[point] ?? 0;
+  if (player === 0 && dest === -1) {
+    board[point] = 0;
+    bar[1] += 1;
+    return true;
+  }
+  if (player === 1 && dest === 1) {
+    board[point] = 0;
+    bar[0] += 1;
+    return true;
+  }
+  return false;
+}
+
+export function applyStep(state: Backgammon, step: Step, festival = false): Backgammon {
   const next = cloneBackgammon(state);
   const player = next.turn;
   const own = sign(player);
@@ -87,15 +103,12 @@ export function applyStep(state: Backgammon, step: Step): Backgammon {
     next.off[player] += 1;
     return next;
   }
-  const dest = next.board[step.to] ?? 0;
-  if (player === 0 && dest === -1) {
-    next.board[step.to] = 0;
-    next.bar[1] += 1;
-  } else if (player === 1 && dest === 1) {
-    next.board[step.to] = 0;
-    next.bar[0] += 1;
-  }
+  const struck = hitBlot(next.board, next.bar, step.to, player);
   next.board[step.to] = (next.board[step.to] ?? 0) + own;
+  if (festival && struck) {
+    hitBlot(next.board, next.bar, step.to - 1, player);
+    hitBlot(next.board, next.bar, step.to + 1, player);
+  }
   return next;
 }
 
@@ -106,7 +119,7 @@ function removeDie(dice: number[], die: number): number[] {
   return next;
 }
 
-export function sequences(state: Backgammon, dice: number[]): Step[][] {
+export function sequences(state: Backgammon, dice: number[], festival = false): Step[][] {
   const found: Step[][] = [];
   const walk = (current: Backgammon, remaining: number[], path: Step[]) => {
     const options = [...new Set(remaining)].flatMap((die) => stepsForDie(current, die));
@@ -119,7 +132,7 @@ export function sequences(state: Backgammon, dice: number[]): Step[][] {
       const key = `${step.from}:${step.to}:${step.die}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      walk(applyStep(current, step), removeDie(remaining, step.die), path.concat(step));
+      walk(applyStep(current, step, festival), removeDie(remaining, step.die), path.concat(step));
     }
   };
   walk(state, dice.slice(), []);
@@ -134,8 +147,8 @@ export function sequences(state: Backgammon, dice: number[]): Step[][] {
   return [...unique.values()];
 }
 
-export function expandDice(roll: readonly [number, number]): number[] {
-  return roll[0] === roll[1] ? [roll[0], roll[0], roll[0], roll[0]] : [roll[0], roll[1]];
+export function expandDice(roll: readonly [number, number], copies = 4): number[] {
+  return roll[0] === roll[1] ? Array.from({ length: copies }, () => roll[0]) : [roll[0], roll[1]];
 }
 
 function pip(state: Backgammon, player: 0 | 1): number {
@@ -169,15 +182,15 @@ export function evaluate(state: Backgammon, player: 0 | 1): number {
   return score;
 }
 
-export function chooseSequence(state: Backgammon, dice: number[]): Step[] {
-  const options = sequences(state, dice);
+export function chooseSequence(state: Backgammon, dice: number[], festival = false): Step[] {
+  const options = sequences(state, dice, festival);
   if (options.length === 0) return [];
   const player = state.turn;
   let best = options[0] ?? [];
   let bestScore = -Infinity;
   for (const path of options) {
     let next = state;
-    for (const step of path) next = applyStep(next, step);
+    for (const step of path) next = applyStep(next, step, festival);
     const score = evaluate(next, player);
     if (score > bestScore) {
       bestScore = score;

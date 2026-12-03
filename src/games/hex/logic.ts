@@ -23,6 +23,10 @@ export function hexNeighbors(index: number, size: number): number[] {
   return found;
 }
 
+export function festivalBuddy(board: readonly number[], index: number, size: number): number | null {
+  return hexNeighbors(index, size).find((near) => board[near] === 0) ?? null;
+}
+
 export function hexWinner(board: readonly number[], size: number): 0 | 1 | 2 {
   if (reaches(board, size, 1)) return 1;
   if (reaches(board, size, 2)) return 2;

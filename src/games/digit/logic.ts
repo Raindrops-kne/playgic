@@ -7,3 +7,8 @@ export function makeDigits(length: number, rng: () => number = Math.random): str
 export function showMs(length: number): number {
   return 700 + length * 280;
 }
+
+export function digitMatches(secret: string, entry: string, reverse = false): boolean {
+  const target = reverse ? [...secret].reverse().join('') : secret;
+  return entry === target;
+}

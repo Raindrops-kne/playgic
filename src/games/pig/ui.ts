@@ -1,3 +1,4 @@
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
 import {
   announce,
@@ -15,7 +16,8 @@ import {
   sleep,
   type PlayMode,
 } from '../shared/shell';
-import { PIG_GOAL, pigHold } from './logic';
+import { onRuleset, readRuleset } from '../shared/ruleset';
+import { pigHold } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -28,9 +30,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
+    const festival = readRuleset() === 'variant';
+    const goal = 100;
     const totals = [0, 0];
     let seat = 0;
     let turn = 0;
@@ -41,7 +46,7 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const diceRow = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, diceRow, el('p', 'legend', '振るか、降りる。1が出ると、このターンの点は消えます。'), actions);
+    root.replaceChildren(status, diceRow, actions);
 
     const finish = (winner: number) => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
@@ -55,7 +60,7 @@ export function mount(root: HTMLElement): void {
 
     const paint = () => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = `${names[seat]}の番　ターン ${turn}点　${names[0]} ${totals[0]}　${names[1]} ${totals[1]}　目標 ${PIG_GOAL}`;
+      status.textContent = `${names[seat]}の番　ターン ${turn}点　${names[0]} ${totals[0]}　${names[1]} ${totals[1]}　目標 ${goal}${festival ? '　変則' : ''}`;
       renderDice(diceRow, [face], { interactive: false });
       if (!shown) diceRow.querySelectorAll('.die').forEach((die) => die.classList.add('pending'));
       actions.replaceChildren();
@@ -69,7 +74,7 @@ export function mount(root: HTMLElement): void {
     const bank = () => {
       totals[seat] = (totals[seat] ?? 0) + turn;
       turn = 0;
-      if ((totals[seat] ?? 0) >= PIG_GOAL) {
+      if ((totals[seat] ?? 0) >= goal) {
         paint();
         finish(seat);
         return;
@@ -96,17 +101,23 @@ export function mount(root: HTMLElement): void {
         return;
       }
       turn += face;
+      if (festival && face === 6) turn *= 2;
       announce(`${face}、ターン ${turn}点`);
       paint();
     };
 
     async function runAi(): Promise<void> {
       while (alive() && !human()) {
-        await sleep(420);
+        await playAiBeat({
+          alive,
+          sound: 'dice',
+          tone: 'calm',
+          aim: () => diceRow.querySelector('.die'),
+        });
         if (!alive()) return;
         await rollOnce();
-        if (human() || (totals[seat] ?? 0) >= PIG_GOAL) return;
-        if (pigHold(totals[seat] ?? 0, turn)) {
+        if (human() || (totals[seat] ?? 0) >= goal) return;
+        if (pigHold(totals[seat] ?? 0, turn, goal)) {
           bank();
           return;
         }

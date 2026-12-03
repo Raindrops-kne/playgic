@@ -1,3 +1,4 @@
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
 import {
   announce,
@@ -15,6 +16,7 @@ import {
   sleep,
   type PlayMode,
 } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { FARKLE_GOAL, bestSelection, hasScoringDice, scoreDice, shouldBank } from './logic';
 
 export function mount(root: HTMLElement): void {
@@ -28,6 +30,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
@@ -42,14 +45,15 @@ export function mount(root: HTMLElement): void {
     const human = () => mode === 'local' || seat === 0;
     const status = el('p', 'status-line');
     const diceRow = el('div', 'dice-row');
-    const note = el('p', 'legend', '1=100、5=50、3つ揃い以上、1–6ストレート1500、3ペア750。金色は得点になる選び方の一例です。');
+    const festival = readRuleset() === 'variant';
+    const goal = FARKLE_GOAL;
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, diceRow, note, actions);
+    root.replaceChildren(status, diceRow, actions);
 
     const names = () => [seatName(mode, 0), seatName(mode, 1)];
 
     const finish = () => {
-      const winner = (totals[0] ?? 0) >= FARKLE_GOAL ? 0 : 1;
+      const winner = (totals[0] ?? 0) >= goal ? 0 : 1;
       saveResult({ win: winner === 0, score: totals[0], goal: 'high' });
       showResult({
         heading: `${names()[winner]}の勝ち`,
@@ -63,7 +67,7 @@ export function mount(root: HTMLElement): void {
     const paint = () => {
       if (!alive()) return;
       const selectedScore = scoreDice(selection());
-      status.textContent = `${names()[seat]}の番　ターン ${turnScore}点　${names()[0]} ${totals[0]}　${names()[1]} ${totals[1]}　目標 ${FARKLE_GOAL.toLocaleString('ja-JP')}`;
+      status.textContent = `${names()[seat]}の番　ターン ${turnScore}点　${names()[0]} ${totals[0]}　${names()[1]} ${totals[1]}　目標 ${goal.toLocaleString('ja-JP')}${festival ? '　変則' : ''}`;
       const suggestion = bestSelection(pool)?.indexes ?? [];
       renderDice(diceRow, pool.length ? pool : [1, 1, 1, 1, 1, 1], {
         holds: picked,
@@ -115,8 +119,9 @@ export function mount(root: HTMLElement): void {
     };
 
     const keepAndRoll = (selectedScore: number) => {
-      turnScore += selectedScore;
       const kept = picked.filter(Boolean).length;
+      const hot = festival && kept === pool.length;
+      turnScore += selectedScore * (hot ? 2 : 1);
       remaining = kept === pool.length ? 6 : pool.length - kept;
       pool = [];
       picked = [];
@@ -130,7 +135,7 @@ export function mount(root: HTMLElement): void {
       totals[seat] = (totals[seat] ?? 0) + turnScore;
       const banked = totals[seat] ?? 0;
       turnScore = 0;
-      if (banked >= FARKLE_GOAL) {
+      if (banked >= goal) {
         paint();
         finish();
         return;
@@ -142,7 +147,7 @@ export function mount(root: HTMLElement): void {
       let left = 6;
       let running = 0;
       while (alive() && !human()) {
-        await sleep(450);
+        await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => root.querySelector('.die') });
         pool = Array.from({ length: left }, () => rollFace());
         picked = pool.map(() => false);
         phase = 'choose';
@@ -163,7 +168,7 @@ export function mount(root: HTMLElement): void {
         running += best.score;
         turnScore = running;
         left = best.indexes.length === pool.length ? 6 : pool.length - best.indexes.length;
-        if (shouldBank(totals[seat] ?? 0, running, left)) {
+        if ((totals[seat] ?? 0) + running >= goal || shouldBank(totals[seat] ?? 0, running, left)) {
           bankScore(null);
           return;
         }

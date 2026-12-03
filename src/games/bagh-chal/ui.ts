@@ -1,6 +1,11 @@
+import { pieceVisual } from '../../components/game-ui/PieceVisual';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, session, showResult, sleep, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, session, showResult, type PlayMode,
 } from '../shared/shell';
+import { chipTray } from '../shared/pile';
 import { applyBagh, baghStart, BAGH_GOATS, goatPlaces, goatSteps, tigerMoves } from './logic';
 
 export function mount(root: HTMLElement): void {
@@ -17,10 +22,13 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
+    const quota = 5;
     let board = baghStart();
     let left = BAGH_GOATS;
     let caught = 0;
@@ -29,27 +37,36 @@ export function mount(root: HTMLElement): void {
     let done = false;
     const humanPlays = () => mode === 'local' || (turn === 'tiger' ? humanTiger : !humanTiger);
     const status = el('p', 'status-line');
+    const reserve = el('div', 'chip-bank');
     const grid = el('div', 'board-grid t5');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, actions, grid, el('p', 'legend', '山羊は20匹を置き、その後1マス。虎は山羊を飛び越えて5匹取れば勝ち。'));
+    root.replaceChildren(status, actions, reserve, grid);
 
     const finish = (goatWon: boolean) => {
       done = true;
       paint();
       const humanWon = mode === 'local' ? goatWon : humanTiger ? !goatWon : goatWon;
       saveResult({ win: humanWon });
-      showResult({ heading: goatWon ? '山羊の勝ち' : '虎の勝ち', detail: goatWon ? '虎の動きを止めました。' : '山羊を5匹捕らえました。', onAgain: restart });
+      showResult({
+        heading: goatWon ? '山羊の勝ち' : '虎の勝ち',
+        detail: goatWon ? '虎の動きを止めました。' : `山羊を${quota}匹捕らえました。`,
+        onAgain: restart,
+      });
     };
 
     const paint = () => {
-      status.textContent = done ? '終局' : `${turn === 'goat' ? '山羊' : '虎'}の番　残り ${left}　捕獲 ${caught}`;
+      status.textContent = done ? '終局' : `${turn === 'goat' ? '山羊' : '虎'}の番　残り ${left}　捕獲 ${caught}${festival ? '　変則' : ''}`;
+      reserve.replaceChildren(chipTray('未配置', left, 'seed seed-light', 10), chipTray('捕獲', caught, 'seed seed-dark', 5));
       const places = turn === 'goat' && left > 0 ? goatPlaces(board) : [];
       const steps = turn === 'goat' && left === 0 ? goatSteps(board) : [];
       const jumps = turn === 'tiger' ? tigerMoves(board) : [];
       grid.replaceChildren();
       board.forEach((cell, index) => {
         const can = humanPlays() && (places.includes(index) || steps.some((move) => move.to === index && move.from === picked) || jumps.some((move) => move.to === index && (picked === null ? false : move.from === picked)) || (turn === 'tiger' && cell === 2 && jumps.some((move) => move.from === index)) || (turn === 'goat' && left === 0 && cell === 1 && steps.some((move) => move.from === index)));
-        const node = button(cell === 2 ? '虎' : cell === 1 ? '羊' : '', `sq${cell === 2 ? ' fill' : ''}${can || index === picked ? ' legal' : ''}`, () => choose(index));
+        const node = button('', `sq${can || index === picked ? ' legal' : ''}`, () => choose(index));
+        if (cell === 2) node.append(pieceVisual('dark'));
+        else if (cell === 1) node.append(pieceVisual('light'));
+        node.setAttribute('aria-label', cell === 2 ? '虎' : cell === 1 ? '山羊' : '空き');
         node.disabled = done || !can;
         grid.append(node);
       });
@@ -63,7 +80,7 @@ export function mount(root: HTMLElement): void {
     };
 
     const after = async () => {
-      if (caught >= 5) {
+      if (caught >= quota) {
         finish(false);
         return;
       }
@@ -78,13 +95,11 @@ export function mount(root: HTMLElement): void {
         return;
       }
       paint();
-      if (alive() && !humanPlays()) {
-        await sleep(240);
-        if (alive()) ai();
-      }
+      if (alive() && !humanPlays()) void ai();
     };
 
     const choose = (index: number) => {
+      if (humanPlays()) playSound('click');
       if (turn === 'goat' && left > 0) {
         board = board.slice();
         board[index] = 1;
@@ -120,11 +135,35 @@ export function mount(root: HTMLElement): void {
         return;
       }
       board = applyBagh(board, move.from, move.to, move.capture);
-      if (move.capture >= 0) caught += 1;
+      if (move.capture >= 0) {
+        caught += 1;
+        if (festival) board[move.capture] = 2;
+      }
+      if (caught >= quota) {
+        finish(false);
+        return;
+      }
+      if (festival && move.capture >= 0 && tigerMoves(board).some((item) => item.from === move.to && item.capture >= 0)) {
+        picked = move.to;
+        paint();
+        if (!humanPlays()) void ai();
+        return;
+      }
       void after();
     };
 
-    const ai = () => {
+    const ai = async () => {
+      if (!alive() || humanPlays()) return;
+      let aimIndex = 0;
+      if (turn === 'goat' && left > 0) aimIndex = goatPlaces(board)[0] ?? 0;
+      else if (turn === 'goat') aimIndex = goatSteps(board)[0]?.to ?? 0;
+      else aimIndex = tigerMoves(board)[0]?.to ?? 0;
+      await playAiBeat({
+        alive,
+        aim: () => grid.children.item(aimIndex),
+        sound: 'click',
+        tone: turn === 'tiger' ? 'danger' : 'calm',
+        act: () => {
       if (turn === 'goat' && left > 0) {
         const spots = goatPlaces(board);
         const threat = (index: number) => {
@@ -151,6 +190,8 @@ export function mount(root: HTMLElement): void {
       if (!move) return;
       picked = move.from;
       choose(move.to);
+        },
+      });
     };
 
     paint();

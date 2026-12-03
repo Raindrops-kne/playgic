@@ -1,5 +1,11 @@
-import { button, el, hideResult, refreshRecord, saveResult, session, showResult, sleep } from '../shared/shell';
+import { pieceVisual } from '../../components/game-ui/PieceVisual';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { flash } from '../../components/game-ui/fx';
+import { el, hideResult, refreshRecord, saveResult, session, showResult, sleep } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { nextSequence } from './logic';
+
+const TONES = ['dark', 'light', 'gold'] as const;
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -9,25 +15,33 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const reverse = readRuleset() === 'variant';
     let sequence: number[] = [];
     let progress = 0;
     let phase: 'watch' | 'play' | 'done' = 'watch';
     let lit = -1;
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid t3');
-    root.replaceChildren(status, grid, el('p', 'legend', '光った順に、同じマスをタップします。'));
+    root.replaceChildren(status, grid);
 
     const paint = () => {
-      status.textContent = phase === 'done' ? `到達 ${Math.max(sequence.length - 1, 0)}` : phase === 'watch' ? '見て' : `ラウンド ${sequence.length}`;
+      const mark = reverse ? '　変則' : '';
+      status.textContent = phase === 'done'
+        ? `到達 ${Math.max(sequence.length - 1, 0)}${mark}`
+        : phase === 'watch'
+          ? `見て${mark}`
+          : `ラウンド ${sequence.length}${mark}`;
       grid.replaceChildren();
       for (let index = 0; index < 9; index += 1) {
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = index === lit ? 'sq on-light' : 'sq';
+        cell.append(pieceVisual(TONES[index % 3] ?? 'gold', { glow: index === lit }));
         cell.disabled = phase !== 'play';
         if (phase === 'play') cell.classList.add('legal');
         cell.addEventListener('click', () => choose(index));
@@ -35,15 +49,18 @@ export function mount(root: HTMLElement): void {
       }
     };
 
+    const expectedAt = (step: number) => (reverse ? sequence[sequence.length - 1 - step] : sequence[step]);
+
     const show = async () => {
       phase = 'watch';
       progress = 0;
-      sequence = nextSequence(sequence);
+      sequence = nextSequence(sequence, Math.random, reverse ? 2 : 1);
       paint();
       for (const cell of sequence) {
         await sleep(220);
         if (!alive()) return;
         lit = cell;
+        playSound('click');
         paint();
         await sleep(420);
         if (!alive()) return;
@@ -57,8 +74,9 @@ export function mount(root: HTMLElement): void {
     const choose = (index: number) => {
       if (!alive() || phase !== 'play') return;
       lit = index;
+      playSound('click');
       paint();
-      if (sequence[progress] !== index) {
+      if (expectedAt(progress) !== index) {
         phase = 'done';
         const reached = Math.max(sequence.length - 1, 0);
         paint();
@@ -67,6 +85,7 @@ export function mount(root: HTMLElement): void {
         return;
       }
       progress += 1;
+      flash(grid.children.item(index), 'deal');
       window.setTimeout(() => {
         if (!alive() || phase !== 'play') return;
         lit = -1;

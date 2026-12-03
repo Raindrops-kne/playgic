@@ -1,5 +1,8 @@
-import { cardLabel, isRed, type Card } from '../shared/cards';
+import { cardButton } from '../../components/game-ui/PlayingCard';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { type Card } from '../shared/cards';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { builtRun, canFoundation, canTableau, dealFreecell, foundationSafe, freecellRoom, freecellWon } from './logic';
 
 export function mount(root: HTMLElement): void {
@@ -10,11 +13,14 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
-    let state = dealFreecell();
+    const festival = readRuleset() === 'variant';
+    const freeCells = 4;
+    let state = dealFreecell(Math.random, freeCells);
     let selected: { column: number; index: number } | { free: number } | null = null;
     let seconds = 0;
     let timer = 0;
@@ -22,37 +28,52 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const freeRow = el('div', 'card-row');
     const foundRow = el('div', 'card-row');
-    const table = el('div', 'solitaire');
+    const table = el('div', 'solitaire cols-8');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, freeRow, foundRow, table, actions, el('p', 'legend', '空きマスと赤黒の降順を使い、組札をAからKへ。金色が動かせます。'));
+    root.replaceChildren(status, freeRow, foundRow, table, actions);
 
     const emptyColumns = () => state.columns.filter((column) => column.length === 0).length;
     const freeLeft = () => state.free.filter((card) => card === null).length;
 
     const paint = () => {
-      status.textContent = `${seconds}秒`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = `${seconds}秒${mark}`;
       freeRow.replaceChildren();
       state.free.forEach((card, index) => {
         const on = selected && 'free' in selected && selected.free === index;
-        const node = button(card ? cardLabel(card) : '空', `pcard${card && isRed(card) ? ' red' : ''}${on ? ' is-on' : ''}${card ? ' legal' : ''}`, () => clickFree(index));
-        freeRow.append(node);
+        freeRow.append(cardButton(card, {
+          empty: !card,
+          selected: !!on,
+          className: card ? 'legal' : '',
+          label: card ? undefined : '空き',
+          onClick: () => clickFree(index),
+        }));
       });
       foundRow.replaceChildren();
       state.foundations.forEach((card) => {
-        foundRow.append(button(card ? cardLabel(card) : '組', `pcard${card && isRed(card) ? ' red' : ''}`, () => undefined));
+        foundRow.append(cardButton(card, { empty: !card, label: card ? undefined : '組札' }));
       });
       table.replaceChildren();
       state.columns.forEach((column, columnIndex) => {
         const pile = el('div', 'pile');
         if (!column.length) {
-          const empty = button('空', 'pcard', () => dropColumn(columnIndex));
-          empty.classList.toggle('legal', selected !== null);
-          pile.append(empty);
+          pile.append(cardButton(null, {
+            empty: true,
+            compact: true,
+            className: selected ? 'legal' : '',
+            label: '空列',
+            onClick: () => dropColumn(columnIndex),
+          }));
         }
         column.forEach((card, index) => {
           const on = selected && 'column' in selected && selected.column === columnIndex && selected.index === index;
-          const node = button(cardLabel(card), `pcard${isRed(card) ? ' red' : ''}${on ? ' is-on' : ''}${builtRun(column, index) ? ' legal' : ''}`, () => clickColumn(columnIndex, index));
-          pile.append(node);
+          const legal = builtRun(column, index);
+          pile.append(cardButton(card, {
+            selected: !!on,
+            compact: true,
+            className: !on && legal ? 'legal' : '',
+            onClick: () => clickColumn(columnIndex, index),
+          }));
         });
         table.append(pile);
       });
@@ -65,7 +86,7 @@ export function mount(root: HTMLElement): void {
         timer = window.setInterval(() => {
           if (!alive()) return;
           seconds += 1;
-          status.textContent = `${seconds}秒`;
+          status.textContent = `${seconds}秒${festival ? '　変則' : ''}`;
         }, 1000);
       }
     };
@@ -113,8 +134,30 @@ export function mount(root: HTMLElement): void {
     const tryFoundation = (card: Card, take: () => void): boolean => {
       if (!canFoundation(card, state.foundations[card.suit] ?? null)) return false;
       tick();
+      playSound('deal');
       take();
       state.foundations[card.suit] = card;
+      if (festival) {
+        let guard = 0;
+        let chained = true;
+        while (chained && guard < 6) {
+          chained = false;
+          guard += 1;
+          state.free.forEach((free, index) => {
+            if (!free || free.rank !== card.rank || !canFoundation(free, state.foundations[free.suit] ?? null)) return;
+            state.foundations[free.suit] = free;
+            state.free[index] = null;
+            chained = true;
+          });
+          state.columns.forEach((column) => {
+            const top = column.at(-1);
+            if (!top || top.rank !== card.rank || !canFoundation(top, state.foundations[top.suit] ?? null)) return;
+            state.foundations[top.suit] = top;
+            column.pop();
+            chained = true;
+          });
+        }
+      }
       selected = null;
       paint();
       win();

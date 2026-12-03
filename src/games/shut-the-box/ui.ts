@@ -1,4 +1,6 @@
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   button,
   currentMode,
@@ -27,6 +29,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function match(token: number): Promise<void> {
@@ -35,10 +38,12 @@ export function mount(root: HTMLElement): void {
     const tiles = el('div', 'tile-row');
     const diceRow = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, tiles, diceRow, el('p', 'legend', '金色の札が、いまの出目にちょうどなる組み合わせです。'), actions);
+    const festival = readRuleset() === 'variant';
+    const maxTile = 9;
+    root.replaceChildren(status, tiles, diceRow, actions);
 
     const round = async (owner: number): Promise<number> => {
-      let open = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      let open = Array.from({ length: maxTile }, (_, index) => index + 1);
       let dice: number[] = [];
       let target = 0;
       let selected: number[] = [];
@@ -53,11 +58,11 @@ export function mount(root: HTMLElement): void {
         if (!alive()) return;
         const hints = target ? extendable(open, target, selected) : [];
         const picked = selected.reduce((total, value) => total + value, 0);
-        status.textContent = `${names[owner]}の番　${target ? `出目 ${target}` : '未ロール'}　選択 ${picked}　残り ${sumOpen()}`;
+        status.textContent = `${names[owner]}の番　${target ? `出目 ${target}` : '未ロール'}　選択 ${picked}　残り ${sumOpen()}${festival ? '　変則' : ''}`;
         tiles.replaceChildren();
-        for (let number = 1; number <= 9; number += 1) {
+        for (let number = 1; number <= maxTile; number += 1) {
           const up = open.includes(number);
-          const tile = button(String(number), 'tile', () => {
+          const tile = button(String(number), 'tile puzzle-num', () => {
             if (!up || target === 0) return;
             selected = selected.includes(number) ? selected.filter((value) => value !== number) : selected.concat(number);
             paint();
@@ -68,7 +73,8 @@ export function mount(root: HTMLElement): void {
           tile.disabled = !human || !up || target === 0;
           tiles.append(tile);
         }
-        renderDice(diceRow, dice.length ? dice : useOne ? [1] : [1, 1], { interactive: false });
+        const pending = useOne ? 1 : festival ? 3 : 2;
+        renderDice(diceRow, dice.length ? dice : Array.from({ length: pending }, () => 1), { interactive: false });
         if (dice.length === 0) diceRow.querySelectorAll('.die').forEach((die) => die.classList.add('pending'));
         actions.replaceChildren();
         if (!human || result !== null) return;
@@ -115,7 +121,7 @@ export function mount(root: HTMLElement): void {
 
       const throwDice = async () => {
         if (result !== null) return;
-        const count = useOne && oneDieAllowed(open) ? 1 : 2;
+        const count = useOne && oneDieAllowed(open) ? 1 : festival ? 3 : 2;
         dice = Array.from({ length: count }, () => rollFace());
         target = dice.reduce((total, value) => total + value, 0);
         selected = [];
@@ -126,11 +132,17 @@ export function mount(root: HTMLElement): void {
           return;
         }
         if (!human) {
-          await sleep(320);
-          selected = chooseCombo(open, target);
-          paint();
-          await sleep(380);
-          apply();
+          await playAiBeat({
+            alive,
+            sound: 'dice',
+            tone: 'calm',
+            aim: () => diceRow,
+            act: () => {
+              selected = chooseCombo(open, target);
+              paint();
+            },
+          });
+          if (alive()) apply();
         }
       };
 

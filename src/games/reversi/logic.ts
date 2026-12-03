@@ -44,12 +44,23 @@ export function legalReversi(board: readonly number[], player: number): number[]
   return moves;
 }
 
-export function playReversi(board: readonly number[], index: number, player: number): number[] | null {
+export function playReversi(board: readonly number[], index: number, player: number, festival = false): number[] | null {
   const gained = flips(board, index, player);
   if (gained.length === 0) return null;
   const next = board.slice();
   next[index] = player;
   for (const flip of gained) next[flip] = player;
+  if (!festival) return next;
+  const opponent = player === 1 ? 2 : 1;
+  for (const cell of [index, ...gained]) {
+    for (const dir of [-8, -1, 1, 8]) {
+      if (!onBoard(cell, dir)) continue;
+      const near = cell + dir;
+      if (next[near] !== opponent) continue;
+      next[near] = player;
+      return next;
+    }
+  }
   return next;
 }
 
@@ -83,20 +94,20 @@ function evaluate(board: readonly number[], me: number): number {
   return score;
 }
 
-function search(board: readonly number[], depth: number, alpha: number, beta: number, me: number, turn: number): number {
+function search(board: readonly number[], depth: number, alpha: number, beta: number, me: number, turn: number, festival = false): number {
   const moves = legalReversi(board, turn);
   const opp = turn === 1 ? 2 : 1;
   if (depth === 0 || (moves.length === 0 && legalReversi(board, opp).length === 0)) return evaluate(board, me);
-  if (moves.length === 0) return search(board, depth - 1, alpha, beta, me, opp);
+  if (moves.length === 0) return search(board, depth - 1, alpha, beta, me, opp, festival);
   const maximizing = turn === me;
   let value = maximizing ? -Infinity : Infinity;
   let a = alpha;
   let b = beta;
   const ordered = moves.slice().sort((left, right) => (WEIGHTS[right] ?? 0) - (WEIGHTS[left] ?? 0));
   for (const move of ordered) {
-    const next = playReversi(board, move, turn);
+    const next = playReversi(board, move, turn, festival);
     if (!next) continue;
-    const score = search(next, depth - 1, a, b, me, opp);
+    const score = search(next, depth - 1, a, b, me, opp, festival);
     if (maximizing) {
       value = Math.max(value, score);
       a = Math.max(a, value);
@@ -109,16 +120,16 @@ function search(board: readonly number[], depth: number, alpha: number, beta: nu
   return value;
 }
 
-export function aiReversi(board: readonly number[], player: number): number {
+export function aiReversi(board: readonly number[], player: number, festival = false): number {
   const moves = legalReversi(board, player);
   const empties = board.filter((cell) => cell === 0).length;
   const depth = empties < 12 ? 5 : 3;
   let best = moves[0] ?? 0;
   let bestScore = -Infinity;
   for (const move of moves) {
-    const next = playReversi(board, move, player);
+    const next = playReversi(board, move, player, festival);
     if (!next) continue;
-    const score = search(next, depth - 1, -Infinity, Infinity, player, player === 1 ? 2 : 1);
+    const score = search(next, depth - 1, -Infinity, Infinity, player, player === 1 ? 2 : 1, festival);
     if (score > bestScore) {
       bestScore = score;
       best = move;

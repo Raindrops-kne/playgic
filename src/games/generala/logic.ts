@@ -42,11 +42,11 @@ export function generalaRaw(category: GCat, dice: number[]): number {
   return 0;
 }
 
-export function generalaAward(category: GCat, dice: number[], rollsUsed: number): number {
+export function generalaAward(category: GCat, dice: number[], rollsUsed: number, festival = false): number {
   const raw = generalaRaw(category, dice);
   if (raw <= 0) return 0;
-  if (rollsUsed === 1 && (category === 'straight' || category === 'full' || category === 'poker')) return raw + 5;
-  return raw;
+  const scored = rollsUsed === 1 && (category === 'straight' || category === 'full' || category === 'poker') ? raw + 5 : raw;
+  return festival && category !== 'generala' ? scored * 2 : scored;
 }
 
 export function instantGenerala(dice: number[], rollsUsed: number): boolean {

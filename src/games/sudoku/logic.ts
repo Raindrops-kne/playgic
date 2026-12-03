@@ -38,6 +38,35 @@ export function conflictCells(board: readonly number[]): number[] {
   return [...bad];
 }
 
+function boxCells(index: number): number[] {
+  const startRow = Math.floor(Math.floor(index / 9) / 3) * 3;
+  const startCol = Math.floor((index % 9) / 3) * 3;
+  const cells: number[] = [];
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < 3; col += 1) cells.push((startRow + row) * 9 + startCol + col);
+  }
+  return cells;
+}
+
+export function festivalEcho(board: readonly number[], origin: number): number[] {
+  const next = board.slice();
+  const queue = [origin];
+  while (queue.length > 0) {
+    const index = queue.shift();
+    if (index === undefined) break;
+    const box = boxCells(index);
+    for (let digit = 1; digit <= 9; digit += 1) {
+      if (box.some((cell) => next[cell] === digit)) continue;
+      const homes = box.filter((cell) => next[cell] === 0 && allows(next, cell, digit));
+      if (homes.length !== 1) continue;
+      const cell = homes[0]!;
+      next[cell] = digit;
+      queue.push(cell);
+    }
+  }
+  return next;
+}
+
 export function isSolved(board: readonly number[]): boolean {
   if (board.length !== 81 || board.some((value) => value < 1 || value > 9)) return false;
   return conflictCells(board).length === 0;

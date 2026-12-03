@@ -2,8 +2,23 @@ export const MM_COLORS = 6;
 export const MM_SLOTS = 4;
 export const MM_GUESSES = 10;
 
-export function randomCode(rng: () => number = Math.random): number[] {
-  return Array.from({ length: MM_SLOTS }, () => Math.floor(rng() * MM_COLORS));
+export function randomCode(rng: () => number = Math.random, unique = false, slots = MM_SLOTS): number[] {
+  if (!unique) return Array.from({ length: slots }, () => Math.floor(rng() * MM_COLORS));
+  const bag = Array.from({ length: MM_COLORS }, (_, index) => index);
+  const code: number[] = [];
+  while (code.length < slots && bag.length > 0) {
+    const index = Math.floor(rng() * bag.length);
+    code.push(bag.splice(index, 1)[0] ?? 0);
+  }
+  return code;
+}
+
+export function festivalReveal(secret: readonly number[], guess: readonly number[], known: readonly boolean[]): boolean[] {
+  const next = known.slice();
+  if (markGuess(secret, guess).hit < 2) return next;
+  const slot = secret.findIndex((color, index) => !next[index] && guess[index] !== color);
+  if (slot >= 0) next[slot] = true;
+  return next;
 }
 
 export function markGuess(secret: readonly number[], guess: readonly number[]): { hit: number; blow: number } {

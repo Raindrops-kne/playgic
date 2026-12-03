@@ -6,11 +6,12 @@ export interface FreeCellState {
   foundations: Array<Card | null>;
 }
 
-export function dealFreecell(rng: () => number = Math.random): FreeCellState {
+export function dealFreecell(rng: () => number = Math.random, freeCells = 4): FreeCellState {
   const deck = shuffle(freshDeck(), rng);
   const columns = Array.from({ length: 8 }, () => [] as Card[]);
   deck.forEach((card, index) => columns[index % 8]!.push(card));
-  return { columns, free: [null, null, null, null], foundations: [null, null, null, null] };
+  const cells = Math.min(6, Math.max(1, freeCells));
+  return { columns, free: Array.from({ length: cells }, () => null), foundations: [null, null, null, null] };
 }
 
 export function canTableau(card: Card, target: Card | null): boolean {

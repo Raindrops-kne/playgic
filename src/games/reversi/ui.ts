@@ -1,3 +1,7 @@
+import { pieceVisual } from '../../components/game-ui/PieceVisual';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   announce,
   currentMode,
@@ -25,6 +29,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
@@ -36,7 +41,8 @@ export function mount(root: HTMLElement): void {
     const human = (player: number) => mode === 'local' || player === 1;
     const grid = el('div', 'rev');
     const status = el('p', 'status-line');
-    root.replaceChildren(status, grid, el('p', 'legend', '金色のマスに置くと、挟んだ石が裏返ります。'));
+    const festival = readRuleset() === 'variant';
+    root.replaceChildren(status, grid);
 
     const names = () => [seatName(mode, 0), seatName(mode, 1)];
 
@@ -45,7 +51,7 @@ export function mount(root: HTMLElement): void {
       const legal = over ? [] : legalReversi(board, turn);
       status.textContent = over
         ? '終局'
-        : `${names()[turn - 1]}の番　黒 ${discCount(board, 1)}　白 ${discCount(board, 2)}`;
+        : `${names()[turn - 1]}の番　黒 ${discCount(board, 1)}　白 ${discCount(board, 2)}${festival ? '　変則' : ''}`;
       grid.replaceChildren();
       for (let index = 0; index < 64; index += 1) {
         const cell = document.createElement('button');
@@ -56,6 +62,9 @@ export function mount(root: HTMLElement): void {
         if (value === 2) cell.classList.add('p2');
         if (legal.includes(index)) cell.classList.add('legal');
         if (flash.has(index)) cell.style.outline = '2px solid #9a3412';
+        if (value === 1 || value === 2) {
+          cell.append(pieceVisual(value === 1 ? 'dark' : 'light', { motion: flash.has(index) ? 'flip' : undefined }));
+        }
         cell.disabled = !legal.includes(index) || !human(turn);
         cell.setAttribute('aria-label', value === 0 ? `マス ${index + 1}` : value === 1 ? '黒' : '白');
         cell.addEventListener('click', () => void place(index));
@@ -75,13 +84,27 @@ export function mount(root: HTMLElement): void {
       });
     };
 
-    const place = async (index: number) => {
+    const oppose = async () => {
+      if (!alive() || over || human(turn)) return;
+      const index = aiReversi(board, turn, festival);
+      await playAiBeat({
+        alive,
+        aim: () => grid.children.item(index),
+        sound: 'click',
+        tone: 'calm',
+        act: () => place(index, false),
+      });
+      if (alive() && !over && !human(turn)) void oppose();
+    };
+
+    const place = async (index: number, chain = true) => {
       if (over) return;
       const before = board;
-      const next = playReversi(board, index, turn);
+      const next = playReversi(board, index, turn, festival);
       if (!next) return;
       flash = new Set(next.map((value, cell) => (value !== before[cell] ? cell : -1)).filter((cell) => cell >= 0));
       board = next;
+      playSound('flip');
       const played = turn;
       const other = played === 1 ? 2 : 1;
       if (legalReversi(board, other).length > 0) turn = other;
@@ -100,10 +123,7 @@ export function mount(root: HTMLElement): void {
         conclude();
         return;
       }
-      if (!human(turn)) {
-        await sleep(200);
-        if (alive()) void place(aiReversi(board, turn));
-      }
+      if (chain && !human(turn)) void oppose();
     };
 
     paint();

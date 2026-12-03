@@ -1,11 +1,16 @@
-import { cardLabel, isRed } from '../shared/cards';
+import { cardButton } from '../../components/game-ui/PlayingCard';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { flash } from '../../components/game-ui/fx';
+import { stockClass } from '../shared/pile';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   autoCollect,
   canDropOnFoundation,
   canDropOnTableau,
   dealSolitaire,
   drawStock,
+  festivalFoundations,
   moveTableau,
   moveTableauToFoundation,
   moveWasteToFoundation,
@@ -26,10 +31,13 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
+    const drawCount = 1;
     let state = dealSolitaire();
     let selected: Selection = null;
     let seconds = 0;
@@ -39,12 +47,12 @@ export function mount(root: HTMLElement): void {
     const top = el('div', 'card-row');
     const table = el('div', 'solitaire');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, top, table, actions, el('p', 'legend', '金色の札を選び、置ける列か組札をタップします。'));
+    root.replaceChildren(status, top, table, actions);
 
     const tick = window.setInterval(() => {
       if (!alive() || !started || done) return;
       seconds += 1;
-      status.textContent = `${seconds}秒`;
+      status.textContent = `${seconds}秒${festival ? '　変則' : ''}`;
     }, 1000);
 
     const selectedCard = (): PileCard | null => {
@@ -54,52 +62,75 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
-      status.textContent = done ? `完成　${seconds}秒` : `${seconds}秒`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = done ? `完成　${seconds}秒${mark}` : `${seconds}秒${mark}`;
       top.replaceChildren();
-      const stock = button(state.stock.length ? `山札 ${state.stock.length}` : '山札を戻す', 'btn', () => {
+      const stock = button(state.stock.length ? `山札 ${state.stock.length}` : '山札を戻す', stockClass(state.stock.length), () => {
         if (done) return;
         started = true;
-        state = drawStock(state);
+        playSound('deal');
+        state = drawStock(state, drawCount);
+        if (festival) state = festivalFoundations(state);
         selected = null;
         paint();
       });
       stock.disabled = done || (state.stock.length === 0 && state.waste.length === 0);
       top.append(stock);
       const waste = state.waste[state.waste.length - 1];
-      const wasteBtn = button(waste ? cardLabel(waste) : '捨札', waste && isRed(waste) ? 'pcard red' : 'pcard', () => chooseWaste());
-      if (!waste) wasteBtn.disabled = true;
-      if (selected?.kind === 'waste') wasteBtn.classList.add('is-on');
-      else if (waste) wasteBtn.classList.add('legal');
+      const wasteBtn = cardButton(waste ?? null, {
+        empty: !waste,
+        selected: selected?.kind === 'waste',
+        className: waste && selected?.kind !== 'waste' ? 'legal' : '',
+        disabled: !waste,
+        label: waste ? undefined : '捨札',
+        onClick: () => chooseWaste(),
+      });
       top.append(wasteBtn);
       state.foundations.forEach((pile, suit) => {
         const topCard = pile[pile.length - 1];
-        const node = button(topCard ? cardLabel(topCard) : '組', topCard && isRed(topCard) ? 'pcard red' : 'pcard', () => dropFoundation(suit));
         const moving = selectedCard();
-        if (moving && canDropOnFoundation(moving, pile)) node.classList.add('legal');
-        top.append(node);
+        const legal = !!(moving && canDropOnFoundation(moving, pile));
+        top.append(cardButton(topCard ?? null, {
+          empty: !topCard,
+          compact: true,
+          className: legal ? 'legal' : '',
+          label: topCard ? undefined : '組札',
+          onClick: () => dropFoundation(suit),
+        }));
       });
       table.replaceChildren();
       state.tableau.forEach((column, columnIndex) => {
         const pile = el('div', 'pile');
         if (column.length === 0) {
-          const empty = button('K', 'pcard', () => dropColumn(columnIndex));
           const moving = selectedCard();
-          if (moving && canDropOnTableau(moving, column)) empty.classList.add('legal');
-          pile.append(empty);
+          const legal = !!(moving && canDropOnTableau(moving, column));
+          pile.append(cardButton(null, {
+            empty: true,
+            compact: true,
+            className: legal ? 'legal' : '',
+            label: '空列',
+            onClick: () => dropColumn(columnIndex),
+          }));
         }
         column.forEach((card, index) => {
-          const node = button(card.up ? cardLabel(card) : '', card.up ? (isRed(card) ? 'pcard red' : 'pcard') : 'pcard down', () => chooseRun(columnIndex, index));
-          node.disabled = !card.up || done;
           const chosen = selected?.kind === 'run' && selected.column === columnIndex && index >= selected.index;
-          if (chosen) node.classList.add('is-on');
-          else if (card.up && movableRun(column, index) && !selected) node.classList.add('legal');
-          pile.append(node);
+          const legal = card.up && movableRun(column, index) && !selected;
+          pile.append(cardButton(card, {
+            faceDown: !card.up,
+            selected: chosen,
+            compact: true,
+            className: !chosen && legal ? 'legal' : '',
+            disabled: !card.up || done,
+            onClick: () => chooseRun(columnIndex, index),
+          }));
         });
         table.append(pile);
       });
       actions.replaceChildren(button('自動回収', 'btn', () => {
         if (done) return;
         started = true;
+        playSound('deal');
+        flash(table);
         state = autoCollect(state);
         selected = null;
         finishIfWon();
@@ -145,7 +176,8 @@ export function mount(root: HTMLElement): void {
       if (selected?.kind === 'waste') next = moveWasteToTableau(state, column);
       if (selected?.kind === 'run') next = moveTableau(state, selected.column, selected.index, column);
       if (!next) return;
-      state = next;
+      playSound('deal');
+      state = festival ? festivalFoundations(next) : next;
       selected = null;
       finishIfWon();
       paint();
@@ -162,7 +194,9 @@ export function mount(root: HTMLElement): void {
         next = moveTableauToFoundation(state, selected.column);
       }
       if (!next) return;
-      state = next;
+      playSound('deal');
+      flash(top);
+      state = festival ? festivalFoundations(next) : next;
       selected = null;
       finishIfWon();
       paint();

@@ -53,6 +53,23 @@ export function revealFrom(counts: readonly number[], revealed: readonly boolean
   return next;
 }
 
+export function festivalRing(
+  counts: readonly number[],
+  before: readonly boolean[],
+  after: readonly boolean[],
+  cols: number,
+  rows: number,
+): boolean[] {
+  const next = after.slice();
+  for (let index = 0; index < next.length; index += 1) {
+    if (!after[index] || before[index]) continue;
+    for (const near of neighborIndexes(index, cols, rows)) {
+      if (!next[near] && counts[near] !== -1) next[near] = true;
+    }
+  }
+  return next;
+}
+
 export function mineCleared(counts: readonly number[], revealed: readonly boolean[]): boolean {
   return counts.every((count, index) => count === -1 || revealed[index] === true);
 }

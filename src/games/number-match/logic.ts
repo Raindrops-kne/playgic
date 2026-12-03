@@ -28,15 +28,22 @@ function lineOfSight(values: ReadonlyArray<number | null>, cols: number, a: numb
   return true;
 }
 
-export function isPair(values: ReadonlyArray<number | null>, cols: number, a: number, b: number): boolean {
+export function isPair(
+  values: ReadonlyArray<number | null>,
+  cols: number,
+  a: number,
+  b: number,
+  sameOnly = false,
+): boolean {
   const left = values[a];
   const right = values[b];
   if (left === null || right === null || left === undefined || right === undefined) return false;
-  if (left !== right && left + right !== 10) return false;
+  const matched = sameOnly ? left === right : left === right || left + right === 10;
+  if (!matched) return false;
   return connects(values, cols, a, b);
 }
 
-export function firstPair(values: ReadonlyArray<number | null>, cols: number): [number, number] | null {
+export function firstPair(values: ReadonlyArray<number | null>, cols: number, sameOnly = false): [number, number] | null {
   const filled: number[] = [];
   values.forEach((value, index) => {
     if (value !== null) filled.push(index);
@@ -45,7 +52,7 @@ export function firstPair(values: ReadonlyArray<number | null>, cols: number): [
     for (let j = i + 1; j < filled.length; j += 1) {
       const a = filled[i];
       const b = filled[j];
-      if (a !== undefined && b !== undefined && isPair(values, cols, a, b)) return [a, b];
+      if (a !== undefined && b !== undefined && isPair(values, cols, a, b, sameOnly)) return [a, b];
     }
   }
   return null;
@@ -63,4 +70,33 @@ export function appendRemaining(values: ReadonlyArray<number | null>, cols: numb
 
 export function cleared(values: ReadonlyArray<number | null>): boolean {
   return values.length > 0 && values.every((value) => value === null);
+}
+
+const BURST: ReadonlyArray<readonly [number, number]> = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+
+/** 消したペアの上下左右で、同じ数字を巻き込む。 */
+export function burstCells(values: ReadonlyArray<number | null>, cols: number, a: number, b: number): number[] {
+  const left = values[a];
+  const right = values[b];
+  if (left === null || right === null || left === undefined || right === undefined) return [];
+  const extra: number[] = [];
+  for (const seed of [a, b]) {
+    const row = Math.floor(seed / cols);
+    const col = seed % cols;
+    for (const [dr, dc] of BURST) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+      if (nextRow < 0 || nextCol < 0 || nextCol >= cols) continue;
+      const index = nextRow * cols + nextCol;
+      if (index === a || index === b || index >= values.length) continue;
+      const value = values[index];
+      if (value !== null && value !== undefined && (value === left || value === right)) extra.push(index);
+    }
+  }
+  return [...new Set(extra)];
 }

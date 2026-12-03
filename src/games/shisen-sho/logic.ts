@@ -11,7 +11,12 @@ export interface ShisenBoard {
   cols: number;
 }
 
-export function findPath(grid: readonly (readonly number[])[], start: [number, number], end: [number, number]): [number, number][] | null {
+export function findPath(
+  grid: readonly (readonly number[])[],
+  start: [number, number],
+  end: [number, number],
+  maxTurns = 2,
+): [number, number][] | null {
   const rows = grid.length;
   const cols = grid[0]?.length ?? 0;
   const [startRow, startCol] = start;
@@ -27,7 +32,7 @@ export function findPath(grid: readonly (readonly number[])[], start: [number, n
     if (!node) break;
     for (let dir = 0; dir < DIRS.length; dir += 1) {
       const turns = node.dir === -1 || dir === node.dir ? Math.max(node.turns, 0) : node.turns + 1;
-      if (node.dir !== -1 && turns > 2) continue;
+      if (node.dir !== -1 && turns > maxTurns) continue;
       const step = DIRS[dir];
       if (!step) continue;
       const row = node.row + step[0];
@@ -44,7 +49,7 @@ export function findPath(grid: readonly (readonly number[])[], start: [number, n
   return null;
 }
 
-export function firstPair(grid: readonly (readonly number[])[]): [[number, number], [number, number]] | null {
+export function firstPair(grid: readonly (readonly number[])[], maxTurns = 2): [[number, number], [number, number]] | null {
   const cells: [number, number][] = [];
   grid.forEach((row, rowIndex) => {
     row.forEach((value, colIndex) => {
@@ -57,7 +62,7 @@ export function firstPair(grid: readonly (readonly number[])[]): [[number, numbe
       const b = cells[right];
       if (!a || !b) continue;
       if ((grid[a[0]]?.[a[1]] ?? 0) !== (grid[b[0]]?.[b[1]] ?? 0)) continue;
-      if (findPath(grid, a, b)) return [a, b];
+      if (findPath(grid, a, b, maxTurns)) return [a, b];
     }
   }
   return null;
@@ -95,9 +100,22 @@ export function dealShisen(rows = 6, cols = 8, rng: () => number = Math.random):
   return { grid, rows, cols };
 }
 
-export function clearTiles(grid: readonly (readonly number[])[], a: [number, number], b: [number, number]): number[][] | null {
-  if (!findPath(grid, a, b)) return null;
+export function clearTiles(
+  grid: readonly (readonly number[])[],
+  a: [number, number],
+  b: [number, number],
+  maxTurns = 2,
+  festival = false,
+): number[][] | null {
+  if (!findPath(grid, a, b, maxTurns)) return null;
   const next = grid.map((row) => row.slice());
+  const tile = next[a[0]]?.[a[1]] ?? 0;
+  if (festival && tile > 0) {
+    for (const row of next) {
+      for (let col = 0; col < row.length; col += 1) if (row[col] === tile) row[col] = 0;
+    }
+    return next;
+  }
   const left = next[a[0]];
   const right = next[b[0]];
   if (left) left[a[1]] = 0;

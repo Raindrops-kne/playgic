@@ -42,6 +42,29 @@ export function applyPeg(pegs: readonly boolean[], jump: PegJump): boolean[] {
   return next;
 }
 
+export function applyPegChain(pegs: readonly boolean[], jump: PegJump): boolean[] {
+  let next = applyPeg(pegs, jump);
+  let landing = jump.to;
+  const fromHole = PEG_HOLES[jump.from];
+  const toHole = PEG_HOLES[jump.to];
+  if (!fromHole || !toHole) return next;
+  const dr = Math.sign(toHole[0] - fromHole[0]);
+  const dc = Math.sign(toHole[1] - fromHole[1]);
+  for (let guard = 0; guard < 8; guard += 1) {
+    const more = pegJumps(next).find((item) => {
+      if (item.from !== landing) return false;
+      const start = PEG_HOLES[item.from];
+      const end = PEG_HOLES[item.to];
+      if (!start || !end) return false;
+      return Math.sign(end[0] - start[0]) === dr && Math.sign(end[1] - start[1]) === dc;
+    });
+    if (!more) break;
+    next = applyPeg(next, more);
+    landing = more.to;
+  }
+  return next;
+}
+
 export function pegsLeft(pegs: readonly boolean[]): number {
   return pegs.filter(Boolean).length;
 }

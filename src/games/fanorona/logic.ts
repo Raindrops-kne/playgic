@@ -48,7 +48,12 @@ export interface FanMove {
   taken: number[];
 }
 
-export function fanMoves(board: readonly number[], seat: 1 | 2, onlyFrom: number | null = null): FanMove[] {
+export function fanMoves(
+  board: readonly number[],
+  seat: 1 | 2,
+  onlyFrom: number | null = null,
+  approachOnly = false,
+): FanMove[] {
   const moves: FanMove[] = [];
   for (let index = 0; index < board.length; index += 1) {
     if (board[index] !== seat || (onlyFrom !== null && index !== onlyFrom)) continue;
@@ -60,7 +65,7 @@ export function fanMoves(board: readonly number[], seat: 1 | 2, onlyFrom: number
       if (!inside(toRow, toCol) || board[toRow * F_COLS + toCol] !== 0) continue;
       const to = toRow * F_COLS + toCol;
       const approach = capturedLine(board, index, to, true);
-      const withdraw = capturedLine(board, index, to, false);
+      const withdraw = approachOnly ? [] : capturedLine(board, index, to, false);
       if (approach.length) moves.push({ from: index, to, approach: true, taken: approach });
       if (withdraw.length) moves.push({ from: index, to, approach: false, taken: withdraw });
       if (!approach.length && !withdraw.length && onlyFrom === null) moves.push({ from: index, to, approach: false, taken: [] });
@@ -69,13 +74,39 @@ export function fanMoves(board: readonly number[], seat: 1 | 2, onlyFrom: number
   return moves;
 }
 
-export function chainMoves(board: readonly number[], seat: 1 | 2, from: number, reverse: readonly [number, number]): FanMove[] {
-  return fanMoves(board, seat, from).filter((move) => {
+export function chainMoves(
+  board: readonly number[],
+  seat: 1 | 2,
+  from: number,
+  reverse: readonly [number, number],
+  approachOnly = false,
+): FanMove[] {
+  return fanMoves(board, seat, from, approachOnly).filter((move) => {
     if (!move.taken.length) return false;
     const dr = Math.floor(move.to / F_COLS) - Math.floor(move.from / F_COLS);
     const dc = (move.to % F_COLS) - (move.from % F_COLS);
     return !(dr === -reverse[0] && dc === -reverse[1]);
   });
+}
+
+/** 取った列の先端の隣にいる相手も巻き込む。 */
+export function withSplash(board: readonly number[], move: FanMove): FanMove {
+  if (!move.taken.length) return move;
+  const last = move.taken[move.taken.length - 1] ?? move.to;
+  const me = board[move.from] ?? 0;
+  const row = Math.floor(last / F_COLS);
+  const col = last % F_COLS;
+  const extra: number[] = [];
+  for (const [dr, dc] of DIRS) {
+    const nextRow = row + dr;
+    const nextCol = col + dc;
+    if (!inside(nextRow, nextCol)) continue;
+    const index = nextRow * F_COLS + nextCol;
+    const cell = board[index] ?? 0;
+    if (cell === 0 || cell === me || move.taken.includes(index) || index === move.from || index === move.to) continue;
+    extra.push(index);
+  }
+  return extra.length ? { ...move, taken: [...move.taken, ...extra] } : move;
 }
 
 export function applyFan(board: readonly number[], move: FanMove): number[] {

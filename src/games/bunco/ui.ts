@@ -1,6 +1,9 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, rollFace, saveResult, seatName, session, showResult, sleep, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, rollFace, saveResult, seatName, session, showResult, type PlayMode,
 } from '../shared/shell';
 import { BUNCO_GOAL, buncoRoll } from './logic';
 
@@ -17,10 +20,13 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const variant = readRuleset() === 'variant';
+    const goal = BUNCO_GOAL;
     const wins = [0, 0];
     let round = 1;
     let seat = 0;
@@ -31,17 +37,19 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const row = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, row, actions, el('p', 'legend', 'ラウンドと同じ目の数だけ加点。3つ揃うとバンコで続き。21点でその回の勝ち。'));
+    root.replaceChildren(status, row, actions);
 
     const paint = () => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = done ? '終局' : `第${round}回　${names[seat]}　${score[0]}-${score[1]}　勝ち ${wins[0]}-${wins[1]}`;
+      status.textContent = done
+        ? '終局'
+        : `第${round}回　${names[seat]}　${score[0]}-${score[1]}　勝ち ${wins[0]}-${wins[1]}${variant ? '　変則' : ''}`;
       renderDice(row, dice);
       actions.replaceChildren();
-      if (!done && human()) actions.append(button('振る', 'btn primary', () => void roll()));
+      if (!done && human()) actions.append(button('振る', 'btn primary', () => void roll(true)));
     };
 
-    const nextRound = () => {
+    const nextRound = (): boolean => {
       if (round >= 6) {
         done = true;
         paint();
@@ -52,32 +60,49 @@ export function mount(root: HTMLElement): void {
           detail: `${wins[0]}ラウンド 対 ${wins[1]}ラウンド`,
           onAgain: restart,
         });
-        return;
+        return false;
       }
       round += 1;
       score = [0, 0];
       seat = (round + 1) % 2;
       paint();
-      if (alive() && !human()) void roll();
+      return alive() && !human();
     };
 
-    const roll = async () => {
-      if (done) return;
+    const throwDice = (): boolean => {
       dice = [rollFace(), rollFace(), rollFace()];
-      const result = buncoRoll(dice, round);
+      const result = buncoRoll(dice, round, variant);
       score[seat] = (score[seat] ?? 0) + result.points;
-      paint();
-      if ((score[seat] ?? 0) >= BUNCO_GOAL) {
+      if ((score[seat] ?? 0) >= goal) {
         wins[seat] += 1;
-        nextRound();
-        return;
+        const follow = nextRound();
+        row.querySelectorAll('.die').forEach((die) => die.classList.add('is-rolling'));
+        return follow;
       }
       if (!result.again) seat = seat === 0 ? 1 : 0;
       paint();
-      if (alive() && !human()) {
-        await sleep(280);
-        if (alive()) void roll();
+      row.querySelectorAll('.die').forEach((die) => die.classList.add('is-rolling'));
+      return alive() && !human();
+    };
+
+    const roll = async (byHuman: boolean) => {
+      if (done) return;
+      let follow = false;
+      if (!byHuman) {
+        await playAiBeat({
+          alive,
+          sound: 'dice',
+          tone: 'calm',
+          aim: () => row,
+          act: () => {
+            follow = throwDice();
+          },
+        });
+      } else {
+        playSound('dice');
+        follow = throwDice();
       }
+      if (follow && alive() && !done) void roll(false);
     };
 
     paint();

@@ -14,9 +14,9 @@ export interface SowResult {
   captured: boolean;
 }
 
-export function initialMancala(): Mancala {
+export function initialMancala(seeds = 4): Mancala {
   return {
-    pits: [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0],
+    pits: [seeds, seeds, seeds, seeds, seeds, seeds, 0, seeds, seeds, seeds, seeds, seeds, seeds, 0],
     turn: 0,
     over: false,
     winner: 2,
@@ -63,7 +63,7 @@ function finish(pits: number[]): Pick<Mancala, 'over' | 'winner' | 'pits'> {
   return { pits: next, over: true, winner };
 }
 
-export function sow(state: Mancala, index: number): SowResult | null {
+export function sow(state: Mancala, index: number, inflate = false): SowResult | null {
   if (!legalPits(state).includes(index)) return null;
   const pits = state.pits.slice();
   let stones = pits[index] ?? 0;
@@ -84,7 +84,8 @@ export function sow(state: Mancala, index: number): SowResult | null {
   if (!extra && onOwnSide && pits[cursor] === 1) {
     const opp = opposite(cursor);
     if ((pits[opp] ?? 0) > 0) {
-      pits[ownStore] = (pits[ownStore] ?? 0) + (pits[cursor] ?? 0) + (pits[opp] ?? 0);
+      const oppositeCount = pits[opp] ?? 0;
+      pits[ownStore] = (pits[ownStore] ?? 0) + (pits[cursor] ?? 0) + oppositeCount * (inflate ? 2 : 1);
       pits[cursor] = 0;
       pits[opp] = 0;
       captured = true;
@@ -112,7 +113,7 @@ function evaluate(state: Mancala, me: 0 | 1): number {
   return ((state.pits[STORE[me]] ?? 0) - (state.pits[STORE[opp]] ?? 0)) * 12 + (mine - theirs);
 }
 
-function search(state: Mancala, depth: number, alpha: number, beta: number, me: 0 | 1): number {
+function search(state: Mancala, depth: number, alpha: number, beta: number, me: 0 | 1, inflate = false): number {
   if (state.over || depth === 0) return evaluate(state, me);
   const moves = legalPits(state);
   if (moves.length === 0) return evaluate(state, me);
@@ -121,9 +122,9 @@ function search(state: Mancala, depth: number, alpha: number, beta: number, me: 
   let a = alpha;
   let b = beta;
   for (const move of moves) {
-    const next = sow(state, move);
+    const next = sow(state, move, inflate);
     if (!next) continue;
-    const score = search(next.state, depth - 1, a, b, me);
+    const score = search(next.state, depth - 1, a, b, me, inflate);
     if (maximizing) {
       value = Math.max(value, score);
       a = Math.max(a, value);
@@ -136,14 +137,14 @@ function search(state: Mancala, depth: number, alpha: number, beta: number, me: 
   return value;
 }
 
-export function aiPit(state: Mancala, depth = 6): number {
+export function aiPit(state: Mancala, depth = 6, inflate = false): number {
   const moves = legalPits(state);
   let best = moves[0] ?? sideStart(state.turn);
   let bestScore = -Infinity;
   for (const move of moves) {
-    const next = sow(state, move);
+    const next = sow(state, move, inflate);
     if (!next) continue;
-    const score = search(next.state, depth - 1, -Infinity, Infinity, state.turn) + Math.random() * 0.01;
+    const score = search(next.state, depth - 1, -Infinity, Infinity, state.turn, inflate) + Math.random() * 0.01;
     if (score > bestScore) {
       bestScore = score;
       best = move;

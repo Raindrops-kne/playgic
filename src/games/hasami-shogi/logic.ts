@@ -44,16 +44,40 @@ export function hasamiCaptures(board: readonly number[], to: number, seat: 1 | 2
   return taken;
 }
 
-export function applyHasami(board: readonly number[], from: number, to: number): { board: number[]; taken: number[] } {
+export function applyHasami(
+  board: readonly number[],
+  from: number,
+  to: number,
+  convert = false,
+): { board: number[]; taken: number[] } {
   const next = board.slice();
   const seat = (next[from] ?? 1) as 1 | 2;
   next[to] = seat;
   next[from] = 0;
   const taken = hasamiCaptures(next, to, seat);
-  for (const index of taken) next[index] = 0;
-  return { board: next, taken };
+  if (!convert) {
+    for (const index of taken) next[index] = 0;
+    return { board: next, taken };
+  }
+  const converted = new Set<number>();
+  let wave = taken;
+  for (let round = 0; round < 3 && wave.length; round += 1) {
+    for (const index of wave) {
+      next[index] = seat;
+      converted.add(index);
+    }
+    const more: number[] = [];
+    for (const index of wave) {
+      for (const extra of hasamiCaptures(next, index, seat)) {
+        if (!converted.has(extra)) more.push(extra);
+      }
+    }
+    wave = [...new Set(more)];
+  }
+  return { board: next, taken: [...converted] };
 }
 
-export function hasamiWon(captured: number, own: number, foe: number): boolean {
+export function hasamiWon(captured: number, own: number, foe: number, threeOnly = false): boolean {
+  if (threeOnly) return captured >= 3;
   return captured >= 5 || own - foe >= 3;
 }

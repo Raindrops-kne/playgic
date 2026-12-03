@@ -16,7 +16,8 @@
 - OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、`google-site-verification`、共通ヘッダーとフッター。
 - 確認用メタタグの content はサイトごとに差し替える。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。
 - `/games/[slug]` の VideoGame JSON-LD の `url` は、同じページの canonical（`Astro.url.pathname` と `site`）と一致させる。ディレクトリ出力では末尾スラッシュ付き。
-- Service Worker は `import.meta.env.PROD` のときだけ `/sw.js` を登録する。開発サーバーでは登録しない。
+- Service Worker は本番ビルドのときだけ `/sw.js` を `updateViaCache: 'none'` で登録する。HTML・JS・CSS はネットワーク優先。開発サーバーは登録せず、既存ワーカーの解除と Cache Storage の削除だけを行う。`localStorage` は消さない。
+- ゲームページは `BaseLayout` に `play` を渡す。サイトヘッダーとフッターは出さず、48px / 残り / 64px の木枠と緑のフェルトになる（マッチングナンバーズの下段だけ 96px）。操作は `.row-actions`、状況は `.status-line`（上段はチップ）。対戦とブラックジャックは SVG アバター。テンポ（保存名 `tempo`、`normal` / `fast`、未保存は `normal`）は全プレイ画面。テーマは `theme`（`light` / `dark`）。ルールセットは `ruleset`（`classic` / `variant`）。切替は `GameMeta.variant` があるゲームだけ出て、ガイドのルールタブに変則の文を出す。変則は盤の拡大や失敗回数ではなく、連鎖・倍率・余波を足す。差分の文は `src/data/games.ts`、処理は各 `src/games/<slug>/logic.ts`。収録56本はすべてこの切替を読む。新規ゲームの画面基準は `docs/GAME_DESIGN_SPEC.md`。AI の手番は `src/games/shared/ai-turn.ts` の `playAiBeat` で、ひとことと吹き出しは出さない。個数の石とチップは `src/games/shared/pile.ts`。ルール、操作、解説は `ガイド` の中のタブ。効果音の保存名は `sound`（`on` / `off`、未保存は再生。名前は `click` / `dice` / `deal` / `place` / `capture` / `score` / `flip` / `win`）。見た目の部品は `src/components/game-ui/`。押せるトランプは `cardButton`（`empty` は空枠、`compact` は列の中）。
 
 ### 広告枠
 
@@ -92,7 +93,7 @@
 2. `astro.config.mjs` は `PUBLIC_SITE_URL` を `site` に使う。未設定時は `https://playgic.pages.dev`。別オリジンで出すときは `.env` の `PUBLIC_SITE_URL` をその URL にする。`.env.example` の見本は `https://example.com` のままにする。
 3. `public/robots.txt` の Sitemap 行を、そのオリジンの `/sitemap-index.xml` に変える。
 4. `public/manifest.webmanifest` の `name`、`short_name`、`description`、`theme_color` を `site.ts` と揃える。
-5. `public/favicon.svg` の色と形を差し替える。`public/sw.js` の `CACHE` もサイト名に変える。
+5. `public/favicon.svg` の色と形を差し替える。`public/sw.js` の `CACHE` もサイト名に変える。HTML・JS・CSS のネットワーク優先と、`activate` で古いキャッシュを消す処理は残す。
 6. `src/pages/privacy.astro`、`disclaimer.astro`、`contact.astro` を読み、サイト名以外に直す事実（計測の有無、広告の有無、連絡手段）があれば更新する。連絡先を置いていない状態のまま公開しない。
 7. 広告を出すビルドだけ `PUBLIC_ENABLE_ADS=true` にする。商品ボタンは `src/data/recommendations.ts` に有効な URL が入ったときだけ出る。
 8. `npm test` と `npm run build` が通ることを確認する。

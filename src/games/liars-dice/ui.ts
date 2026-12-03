@@ -1,7 +1,11 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { renderDice } from '../shared/dice';
 import {
-  announce, button, currentMode, el, hideResult, onMode, refreshRecord, rollFace, saveResult, seatName, session, showResult, sleep, type PlayMode,
+  announce, button, currentMode, el, hideResult, onMode, refreshRecord, rollFace, saveResult, seatName, session, showResult, type PlayMode,
 } from '../shared/shell';
+import { countBadge } from '../shared/pile';
 import { bidLegal, bidStands, suggestBid, type Bid } from './logic';
 
 export function mount(root: HTMLElement): void {
@@ -17,10 +21,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const wild = readRuleset() === 'variant';
     let dice = [5, 5];
     let hands = [Array.from({ length: 5 }, () => rollFace()), Array.from({ length: 5 }, () => rollFace())];
     let seat = 0;
@@ -31,7 +37,8 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const mine = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, mine, actions, el('p', 'legend', '自分の目だけ見えます。合計個数を釣り上げ、疑うならダウト。'));
+    const hidden = el('div', 'dice-row');
+    root.replaceChildren(status, hidden, mine, actions);
 
     const finish = (loser: 0 | 1, detail: string) => {
       dice[loser] -= 1;
@@ -54,7 +61,9 @@ export function mount(root: HTMLElement): void {
     const paint = () => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
       const claim = bid ? `${bid.count}個の${bid.face}` : '宣言なし';
-      status.textContent = done ? '終局' : `${names[seat]}の番　${claim}　ダイス ${dice[0]}-${dice[1]}`;
+      const mark = wild ? '　変則' : '';
+      status.textContent = done ? `終局${mark}` : `${names[seat]}の番　${claim}　ダイス ${dice[0]}-${dice[1]}${mark}`;
+      hidden.replaceChildren(countBadge(`相手 ${dice[1]}`));
       renderDice(mine, hands[0] ?? []);
       actions.replaceChildren();
       if (done || !human()) return;
@@ -77,6 +86,7 @@ export function mount(root: HTMLElement): void {
       const total = dice[0] + dice[1];
       actions.append(button('宣言', 'btn primary', () => {
         if (!bidLegal(bid, draft, total)) return;
+        playSound('dice');
         bid = { ...draft };
         seat = seat === 0 ? 1 : 0;
         paint();
@@ -89,7 +99,7 @@ export function mount(root: HTMLElement): void {
 
     const call = () => {
       if (!bid || done) return;
-      const stands = bidStands(hands, bid);
+      const stands = bidStands(hands, bid, wild);
       const bidder = seat === 0 ? 1 : 0;
       const loser = (stands ? seat : bidder) as 0 | 1;
       announce(stands ? '宣言どおりでした' : 'ブラフでした');
@@ -97,16 +107,23 @@ export function mount(root: HTMLElement): void {
     };
 
     const ai = async () => {
-      await sleep(420);
       if (!alive() || done || human()) return;
-      const idea = suggestBid(hands[1] ?? [], dice[0], bid, dice[0] + dice[1]);
-      if (idea === 'doubt') {
-        call();
-        return;
-      }
-      bid = idea;
-      seat = 0;
-      paint();
+      const idea = suggestBid(hands[1] ?? [], dice[0], bid, dice[0] + dice[1], wild);
+      await playAiBeat({
+        alive,
+        sound: 'dice',
+        tone: idea === 'doubt' ? 'danger' : 'calm',
+        aim: () => root.querySelector('.dice-row'),
+        act: () => {
+          if (idea === 'doubt') {
+            call();
+            return;
+          }
+          bid = idea;
+          seat = 0;
+          paint();
+        },
+      });
     };
 
     paint();

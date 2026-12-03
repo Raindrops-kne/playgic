@@ -1,6 +1,10 @@
-import { cardLabel, freshDeck, isRed, shuffle, type Card } from '../shared/cards';
+import { cardButton } from '../../components/game-ui/PlayingCard';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { flash } from '../../components/game-ui/fx';
+import { freshDeck, shuffle, type Card } from '../shared/cards';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { pyramidExposed, pyramidKing, pyramidPair } from './logic';
+import { onRuleset, readRuleset } from '../shared/ruleset';
+import { nextPyramidClear, pyramidExposed, pyramidKing, pyramidPair } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -10,9 +14,12 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
+    const festival = readRuleset() === 'variant';
+    const sum = 13;
     let deck = shuffle(freshDeck());
     let pyramid = deck.slice(0, 28);
     let stock = deck.slice(28);
@@ -27,7 +34,7 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const rows = el('div', 'nim-rows');
     const piles = el('div', 'card-row');
-    root.replaceChildren(status, rows, piles, el('p', 'legend', '見えているカードで13を作る。Kはそのまま消せます。'));
+    root.replaceChildren(status, rows, piles);
 
     const tick = () => {
       if (started) return;
@@ -35,12 +42,13 @@ export function mount(root: HTMLElement): void {
       timer = window.setInterval(() => {
         if (!alive()) return;
         seconds += 1;
-        status.textContent = `${seconds}秒　${removed}枚`;
+        status.textContent = `${seconds}秒　${removed}枚${festival ? '　変則' : ''}`;
       }, 1000);
     };
 
     const paint = () => {
-      status.textContent = `${seconds}秒　${removed}枚`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = `${seconds}秒　${removed}枚${mark}`;
       rows.replaceChildren();
       let cursor = 0;
       for (let row = 0; row < 7; row += 1) {
@@ -49,20 +57,31 @@ export function mount(root: HTMLElement): void {
           const index = cursor + col;
           const card = pyramid[index];
           if (!present[index] || !card) {
-            line.append(el('span', 'pcard'));
+            line.append(cardButton(null, { empty: true, compact: true, disabled: true, label: '空き' }));
             continue;
           }
           const open = pyramidExposed(present, index);
-          const node = button(cardLabel(card), `pcard${isRed(card) ? ' red' : ''}${open ? ' legal' : ''}${picked === index ? ' is-on' : ''}`, () => choose(index));
-          node.disabled = !open;
-          line.append(node);
+          line.append(cardButton(card, {
+            compact: true,
+            selected: picked === index,
+            className: open && picked !== index ? 'legal' : '',
+            disabled: !open,
+            onClick: () => choose(index),
+          }));
         }
         cursor += row + 1;
         rows.append(line);
       }
       piles.replaceChildren(
         button(stock.length ? `山 ${stock.length}` : '戻す', 'btn', draw),
-        button(waste[0] ? cardLabel(waste[0]) : '捨札', `pcard${waste[0] && isRed(waste[0]) ? ' red' : ''}${picked === 'waste' ? ' is-on' : ''}${waste[0] ? ' legal' : ''}`, () => choose('waste')),
+        cardButton(waste[0] ?? null, {
+          empty: !waste[0],
+          selected: picked === 'waste',
+          className: waste[0] && picked !== 'waste' ? 'legal' : '',
+          disabled: !waste[0],
+          label: waste[0] ? undefined : '捨札',
+          onClick: () => choose('waste'),
+        }),
       );
     };
 
@@ -70,6 +89,15 @@ export function mount(root: HTMLElement): void {
       if (index === 'waste') waste.shift();
       else present[index] = false;
       removed += 1;
+    };
+
+    const burst = () => {
+      if (!festival) return;
+      for (let guard = 0; guard < 8; guard += 1) {
+        const extra = nextPyramidClear(present, pyramid, waste);
+        if (extra.length === 0) break;
+        for (const item of extra) clearCard(item);
+      }
     };
 
     const finish = (won: boolean) => {
@@ -82,8 +110,11 @@ export function mount(root: HTMLElement): void {
       tick();
       const card = index === 'waste' ? waste[0] : pyramid[index];
       if (!card) return;
-      if (pyramidKing(card) && (index === 'waste' || pyramidExposed(present, index))) {
+      if (pyramidKing(card, sum) && (index === 'waste' || pyramidExposed(present, index))) {
+        playSound('deal');
+        flash(rows);
         clearCard(index);
+        burst();
         picked = null;
         paint();
         if (removed === 28) finish(true);
@@ -100,9 +131,12 @@ export function mount(root: HTMLElement): void {
         return;
       }
       const other = picked === 'waste' ? waste[0] : pyramid[picked];
-      if (other && pyramidPair(card, other)) {
+      if (other && pyramidPair(card, other, sum)) {
+        playSound('deal');
+        flash(rows);
         clearCard(index);
         clearCard(picked);
+        burst();
         picked = null;
         paint();
         if (removed === 28) finish(true);
@@ -120,7 +154,7 @@ export function mount(root: HTMLElement): void {
         if (on && card && pyramidExposed(present, index)) open.push(card);
       });
       if (waste[0]) open.push(waste[0]);
-      return open.some((card) => card.rank === 13 || open.some((other) => other !== card && card.rank + other.rank === 13));
+      return open.some((card) => pyramidKing(card, sum) || open.some((other) => other !== card && pyramidPair(card, other, sum)));
     };
 
     const draw = () => {
@@ -131,6 +165,7 @@ export function mount(root: HTMLElement): void {
         paint();
         return;
       }
+      playSound('deal');
       const card = stock.pop();
       if (card) waste.unshift(card);
       picked = null;

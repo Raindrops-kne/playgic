@@ -95,8 +95,8 @@ export function inGoal(cell: string, player: 0 | 1): boolean {
   return player === 0 ? q < -4 : q > 4;
 }
 
-export function won(pieces: readonly string[], player: 0 | 1): boolean {
-  return pieces.length === 10 && pieces.every((cell) => inGoal(cell, player));
+export function won(pieces: readonly string[], player: 0 | 1, need = 10): boolean {
+  return pieces.filter((cell) => inGoal(cell, player)).length >= need;
 }
 
 function crowding(pieces: readonly string[], player: 0 | 1): number {

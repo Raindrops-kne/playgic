@@ -1,5 +1,9 @@
+import { pieceVisual } from '../../components/game-ui/PieceVisual';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, session, showResult, sleep, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, session, showResult, type PlayMode,
 } from '../shared/shell';
 import { applyKona, jumpsFor, konaneAdjacent, konaneStart, type KonaJump } from './logic';
 
@@ -18,10 +22,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const long = readRuleset() === 'variant';
     let board = konaneStart(size);
     let phase: 'black' | 'white' | 'play' = 'black';
     let opened: number | null = null;
@@ -37,7 +43,7 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const grid = el('div', `board-grid t${size}`);
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, actions, grid, el('p', 'legend', '最初に1つずつ除き、その後は隣の石を飛び越えて取ります。動けない方が負け。'));
+    root.replaceChildren(status, actions, grid);
 
     const finish = (winner: 1 | 2) => {
       done = true;
@@ -48,15 +54,19 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
-      status.textContent = done ? '終局' : phase === 'play' ? `${seat === 1 ? '黒' : '白'}の番` : `${phase === 'black' ? '黒' : '白'}が1つ除く`;
-      const jumps = phase === 'play' && !done ? jumpsFor(board, size, seat) : [];
+      status.textContent = done
+        ? '終局'
+        : `${phase === 'play' ? `${seat === 1 ? '黒' : '白'}の番` : `${phase === 'black' ? '黒' : '白'}が1つ除く`}${long ? '　変則' : ''}`;
+      const jumps = phase === 'play' && !done ? jumpsFor(board, size, seat, long) : [];
       grid.className = `board-grid t${size}`;
       grid.replaceChildren();
       board.forEach((cell, index) => {
         const landings = picked === null ? [] : jumps.filter((jump) => jump.from === picked).map((jump) => jump.to);
         const mine = cell === seat && jumps.some((jump) => jump.from === index);
         const removable = (phase === 'black' && cell === 1) || (phase === 'white' && cell === 2 && opened !== null && konaneAdjacent(size, opened, index));
-        const node = button(cell === 1 ? '●' : cell === 2 ? '○' : '', `sq${cell === 1 ? ' fill' : ''}${landings.includes(index) || mine || removable ? ' legal' : ''}`, () => choose(index));
+        const node = button('', `sq${landings.includes(index) || mine || removable ? ' legal' : ''}`, () => choose(index));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        node.setAttribute('aria-label', cell === 1 ? '黒' : cell === 2 ? '白' : '空き');
         node.disabled = done || !playingHuman() || (!landings.includes(index) && !mine && !removable);
         grid.append(node);
       });
@@ -75,7 +85,7 @@ export function mount(root: HTMLElement): void {
     const pass = () => {
       seat = seat === 1 ? 2 : 1;
       picked = null;
-      if (!jumpsFor(board, size, seat).length) {
+      if (!jumpsFor(board, size, seat, long).length) {
         finish(seat === 1 ? 2 : 1);
         return;
       }
@@ -84,6 +94,7 @@ export function mount(root: HTMLElement): void {
     };
 
     const choose = (index: number) => {
+      if (playingHuman()) playSound('click');
       if (phase === 'black') {
         board = board.slice();
         board[index] = 0;
@@ -103,7 +114,7 @@ export function mount(root: HTMLElement): void {
         if (!playingHuman()) void ai();
         return;
       }
-      const jumps = jumpsFor(board, size, seat);
+      const jumps = jumpsFor(board, size, seat, long);
       if (picked !== null) {
         const jump = jumps.find((item) => item.from === picked && item.to === index);
         if (jump) {
@@ -117,23 +128,50 @@ export function mount(root: HTMLElement): void {
     };
 
     const ai = async () => {
-      await sleep(220);
       if (!alive() || done || playingHuman()) return;
+      let target = 0;
+      let tone: 'good' | 'calm' = 'calm';
+      const play = () => {
+        if (phase === 'black') {
+          const stones = board.flatMap((cell, index) => (cell === 1 ? [index] : []));
+          target = stones[Math.floor(stones.length / 2)] ?? 0;
+          choose(target);
+          return;
+        }
+        if (phase === 'white' && opened !== null) {
+          const stones = board.flatMap((cell, index) => (cell === 2 && konaneAdjacent(size, opened!, index) ? [index] : []));
+          target = stones[0] ?? 0;
+          choose(target);
+          return;
+        }
+        const jumps = jumpsFor(board, size, seat, long);
+        const jump = [...jumps].sort((a, b) => b.taken.length - a.taken.length)[0] as KonaJump | undefined;
+        if (!jump) return;
+        target = jump.to;
+        tone = jump.taken.length > 1 ? 'good' : 'calm';
+        picked = jump.from;
+        choose(jump.to);
+      };
       if (phase === 'black') {
         const stones = board.flatMap((cell, index) => (cell === 1 ? [index] : []));
-        choose(stones[Math.floor(stones.length / 2)] ?? 0);
-        return;
-      }
-      if (phase === 'white' && opened !== null) {
+        target = stones[Math.floor(stones.length / 2)] ?? 0;
+      } else if (phase === 'white' && opened !== null) {
         const stones = board.flatMap((cell, index) => (cell === 2 && konaneAdjacent(size, opened!, index) ? [index] : []));
-        choose(stones[0] ?? 0);
-        return;
+        target = stones[0] ?? 0;
+      } else {
+        const jumps = jumpsFor(board, size, seat, long);
+        const jump = [...jumps].sort((a, b) => b.taken.length - a.taken.length)[0] as KonaJump | undefined;
+        if (!jump) return;
+        target = jump.to;
+        tone = jump.taken.length > 1 ? 'good' : 'calm';
       }
-      const jumps = jumpsFor(board, size, seat);
-      const jump = [...jumps].sort((a, b) => b.taken.length - a.taken.length)[0] as KonaJump | undefined;
-      if (!jump) return;
-      picked = jump.from;
-      choose(jump.to);
+      await playAiBeat({
+        alive,
+        aim: () => grid.children.item(target),
+        sound: 'click',
+        tone,
+        act: play,
+      });
     };
 
     paint();

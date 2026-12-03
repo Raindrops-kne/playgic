@@ -1,8 +1,11 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { renderDice } from '../shared/dice';
 import {
   button, currentMode, el, hideResult, onMode, refreshRecord, rollFace, saveResult, seatName, session, showResult, sleep, type PlayMode,
 } from '../shared/shell';
-import { shouldRerollCargo, voyageOf } from './logic';
+import { cargoScore, shouldRerollCargo, voyageOf } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -17,10 +20,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const maxRolls = readRuleset() === 'variant' ? 4 : 3;
     const scores = [0, 0];
     let seat = 0;
     let rolls = 0;
@@ -30,16 +35,17 @@ export function mount(root: HTMLElement): void {
     const status = el('p', 'status-line');
     const row = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, row, actions, el('p', 'legend', '6、5、4の順に揃えてから、残りの合計が積荷です。'));
+    root.replaceChildren(status, row, actions);
 
     const paint = () => {
       const voyage = voyageOf(dice);
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = done ? '終局' : `${names[seat]}の番　${rolls}/3　積荷 ${voyage.cargo}`;
+      const mark = maxRolls === 4 ? '　変則' : '';
+      status.textContent = done ? `終局${mark}` : `${names[seat]}の番　${rolls}/${maxRolls}　積荷 ${cargoScore(voyage, maxRolls === 4)}${mark}`;
       renderDice(row, dice, { holds: dice.map((_, index) => voyage.locked.includes(index)) });
       actions.replaceChildren();
       if (done || !human()) return;
-      if (rolls < 3) actions.append(button(rolls === 0 ? '振る' : '振り直す', 'btn primary', () => roll()));
+      if (rolls < maxRolls) actions.append(button(rolls === 0 ? '振る' : '振り直す', 'btn primary', () => roll()));
       if (rolls > 0) actions.append(button('確定', 'btn', () => stand()));
     };
 
@@ -47,12 +53,13 @@ export function mount(root: HTMLElement): void {
       const locked = new Set(voyageOf(dice).locked);
       dice = dice.map((value, index) => (rolls > 0 && locked.has(index) ? value : rollFace()));
       rolls += 1;
+      playSound('dice');
       paint();
-      if (rolls >= 3) stand();
+      if (rolls >= maxRolls) stand();
     };
 
     const stand = () => {
-      scores[seat] = voyageOf(dice).cargo;
+      scores[seat] = cargoScore(voyageOf(dice), maxRolls === 4);
       if (seat === 0) {
         seat = 1;
         rolls = 0;
@@ -73,10 +80,10 @@ export function mount(root: HTMLElement): void {
     };
 
     const ai = async () => {
-      while (alive() && seat === 1 && rolls < 3 && !done) {
-        await sleep(360);
+      while (alive() && seat === 1 && rolls < maxRolls && !done) {
+        await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => root.querySelector('.die') });
         if (!alive() || seat !== 1 || done) return;
-        if (rolls > 0 && !shouldRerollCargo(voyageOf(dice), 3 - rolls)) break;
+        if (rolls > 0 && !shouldRerollCargo(voyageOf(dice), maxRolls - rolls)) break;
         const locked = new Set(rolls > 0 ? voyageOf(dice).locked : []);
         dice = dice.map((value, index) => (locked.has(index) ? value : rollFace()));
         rolls += 1;

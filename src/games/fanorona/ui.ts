@@ -1,7 +1,11 @@
+import { pieceVisual } from '../../components/game-ui/PieceVisual';
+import { playSound } from '../../components/game-ui/SoundManager';
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, sleep, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, type PlayMode,
 } from '../shared/shell';
-import { applyFan, chainMoves, fanCount, fanMoves, fanoronaStart, F_COLS, type FanMove } from './logic';
+import { applyFan, chainMoves, fanCount, fanMoves, fanoronaStart, F_COLS, withSplash, type FanMove } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -16,10 +20,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
     let board = fanoronaStart();
     let seat: 1 | 2 = 1;
     let chain: { from: number; reverse: [number, number] } | null = null;
@@ -27,7 +33,7 @@ export function mount(root: HTMLElement): void {
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid t9');
-    root.replaceChildren(status, grid, el('p', 'legend', '近づくか離れて、その線上の相手をまとめて取ります。取った駒は続けて取れます。'));
+    root.replaceChildren(status, grid);
 
     const legal = () => {
       if (chain) return chainMoves(board, seat, chain.from, chain.reverse);
@@ -36,16 +42,20 @@ export function mount(root: HTMLElement): void {
 
     const paint = () => {
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = done ? '終局' : `${names[seat - 1]}の番　${fanCount(board, 1)}-${fanCount(board, 2)}`;
+      status.textContent = done
+        ? '終局'
+        : `${names[seat - 1]}の番　${fanCount(board, 1)}-${fanCount(board, 2)}${festival ? '　変則' : ''}`;
       const moves = done ? [] : legal();
       grid.replaceChildren();
       board.forEach((cell, index) => {
         const move = moves.find((item) => item.to === index);
         const selected = moves.some((item) => item.from === index);
-        const node = button(cell === 1 ? '●' : cell === 2 ? '○' : '', `sq${cell === 1 ? ' fill' : ''}${move || selected ? ' legal' : ''}`, () => {
+        const node = button('', `sq${move || selected ? ' legal' : ''}`, () => {
           if (!move) return;
           void act(move);
         });
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        node.setAttribute('aria-label', cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || !move;
         grid.append(node);
       });
@@ -59,16 +69,26 @@ export function mount(root: HTMLElement): void {
     };
 
     const act = async (move: FanMove) => {
-      board = applyFan(board, move);
+      if (human()) playSound('click');
+      const landed = festival ? withSplash(board, move) : move;
+      board = applyFan(board, landed);
       const dr = Math.floor(move.to / F_COLS) - Math.floor(move.from / F_COLS);
       const dc = (move.to % F_COLS) - (move.from % F_COLS);
-      const next = move.taken.length ? chainMoves(board, seat, move.to, [dr, dc]) : [];
+      const next = landed.taken.length ? chainMoves(board, seat, landed.to, [dr, dc]) : [];
       if (next.length) {
         chain = { from: move.to, reverse: [dr, dc] };
         paint();
         if (!human()) {
-          await sleep(220);
-          if (alive()) void act([...next].sort((a, b) => b.taken.length - a.taken.length)[0]!);
+          const chainMove = [...next].sort((a, b) => b.taken.length - a.taken.length)[0]!;
+          await playAiBeat({
+            alive,
+            aim: () => grid.children.item(chainMove.to),
+            sound: 'click',
+            tone: 'good',
+            act: () => {
+              void act(chainMove);
+            },
+          });
         }
         return;
       }
@@ -84,12 +104,20 @@ export function mount(root: HTMLElement): void {
       }
       paint();
       if (alive() && !human()) {
-        await sleep(220);
-        if (!alive()) return;
         const moves = fanMoves(board, seat);
         const captures = moves.filter((item) => item.taken.length);
         const pool = captures.length ? captures : moves;
-        void act([...pool].sort((a, b) => b.taken.length - a.taken.length)[0]!);
+        const nextMove = [...pool].sort((a, b) => b.taken.length - a.taken.length)[0];
+        if (!nextMove) return;
+        await playAiBeat({
+          alive,
+          aim: () => grid.children.item(nextMove.to),
+          sound: 'click',
+          tone: nextMove.taken.length ? 'good' : 'calm',
+          act: () => {
+            void act(nextMove);
+          },
+        });
       }
     };
 

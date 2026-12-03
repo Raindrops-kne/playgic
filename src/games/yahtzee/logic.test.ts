@@ -39,4 +39,11 @@ describe('ヤッツィーの役', () => {
     expect(totalScore({ ...sheet, chance: 10 })).toBe(63 + 35 + 10);
     expect(upperBonus({ ones: 3, sixes: 18 })).toBe(0);
   });
+
+  it('上段の基準点を渡すとボーナス判定が変わる', () => {
+    const sheet: YSheet = { ones: 3, twos: 6, threes: 9, fours: 12, fives: 12 };
+    expect(upperBonus(sheet, 42)).toBe(35);
+    expect(upperBonus(sheet, 63)).toBe(0);
+    expect(totalScore(sheet, 42)).toBe(42 + 35);
+  });
 });

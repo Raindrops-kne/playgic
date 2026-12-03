@@ -13,6 +13,6 @@ export function scoreTwentySix(matches: number): number {
   return matches * 5 + (matches >= 26 ? 20 : 0);
 }
 
-export function rollTen(rng: () => number = Math.random): number[] {
-  return Array.from({ length: 10 }, () => 1 + Math.floor(rng() * 6));
+export function rollTen(rng: () => number = Math.random, count = 10): number[] {
+  return Array.from({ length: count }, () => 1 + Math.floor(rng() * 6));
 }

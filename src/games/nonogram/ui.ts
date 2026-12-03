@@ -1,5 +1,6 @@
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { columnClues, matchesPattern, NONOGRAMS, rowClues, type Nonogram } from './logic';
+import { columnClues, festivalMirror, matchesPattern, NONOGRAMS, rowClues, type Nonogram } from './logic';
 
 type Mark = 'empty' | 'fill' | 'cross';
 
@@ -13,6 +14,7 @@ export function mount(root: HTMLElement): void {
     stage = 0;
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
@@ -22,10 +24,11 @@ export function mount(root: HTMLElement): void {
     let tool: 'fill' | 'cross' = 'fill';
     let cleared = 0;
     let noted = false;
+    const festival = readRuleset() === 'variant';
     const status = el('p', 'status-line');
     const board = el('div', 'nono');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, board, el('p', 'legend', '数字の長さだけ塗ります。合った行と列は手がかりが落ち着きます。'), actions);
+    root.replaceChildren(status, board, actions);
 
     const load = () => {
       puzzle = NONOGRAMS[stage] ?? NONOGRAMS[0]!;
@@ -36,7 +39,7 @@ export function mount(root: HTMLElement): void {
       const width = puzzle.rows[0]?.length ?? 5;
       const rows = rowClues(puzzle);
       const cols = columnClues(puzzle);
-      status.textContent = `${puzzle.title}　${stage + 1} / ${NONOGRAMS.length}　クリア ${cleared}`;
+      status.textContent = `${puzzle.title}　${stage + 1} / ${NONOGRAMS.length}　クリア ${cleared}${festival ? '　変則' : ''}`;
       board.replaceChildren();
       board.style.setProperty('--n', String(width));
       const colHead = el('div', 'nono-cols');
@@ -85,6 +88,7 @@ export function mount(root: HTMLElement): void {
       const current = marks[index] ?? 'empty';
       if (tool === 'fill') marks[index] = current === 'fill' ? 'empty' : 'fill';
       else marks[index] = current === 'cross' ? 'empty' : 'cross';
+      if (festival) marks = festivalMirror(marks, puzzle);
       const filled = marks.map((mark) => mark === 'fill');
       if (matchesPattern(filled, puzzle)) {
         cleared += 1;

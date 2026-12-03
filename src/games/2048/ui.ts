@@ -1,3 +1,5 @@
+import { flash } from '../../components/game-ui/fx';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   button,
   el,
@@ -17,42 +19,60 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
+    const variant = readRuleset() === 'variant';
+    const target = 2048;
     let board = newBoard();
     let score = 0;
     let over = false;
     let won = false;
+    const past: Array<{ board: number[]; score: number; won: boolean }> = [];
     const alive = () => life.alive(token);
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid t4');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, grid, el('p', 'legend', '矢印かスワイプで寄せます。同じ数字が重なると倍になります。'), actions);
+    root.replaceChildren(status, grid, actions);
 
     const paint = () => {
-      status.textContent = over ? `終了　${score}点` : won ? `2048　${score}点` : `${score}点`;
+      const mark = variant ? '　変則' : '';
+      status.textContent = over ? `終了　${score}点${mark}` : won ? `${target}　${score}点${mark}` : `${score}点　目標 ${target}${mark}`;
       grid.replaceChildren();
       for (const value of board) {
-        const cell = el('div', value ? 'sq tile' : 'sq', value ? String(value) : '');
-        if (value >= 2048) cell.classList.add('win');
+        const wide = value >= 100 ? ' is-wide' : '';
+        const cell = el('div', value ? `sq tile puzzle-num${wide}` : 'sq', value ? String(value) : '');
+        if (value >= target) cell.classList.add('win');
         grid.append(cell);
       }
-      actions.replaceChildren(button('最初から', 'btn', restart));
+      const undo = button('1手戻す', 'btn', () => {
+        const prev = past.pop();
+        if (!prev || over) return;
+        board = prev.board;
+        score = prev.score;
+        won = prev.won;
+        paint();
+      });
+      undo.disabled = past.length === 0 || over;
+      actions.replaceChildren(undo, button('最初から', 'btn', restart));
     };
 
     const move = (dir: SlideDir) => {
       if (!alive() || over) return;
       const result = slideBoard(board, dir);
       if (!result.moved) return;
+      past.push({ board: board.slice(), score, won });
       board = spawnTile(result.board);
+      if (variant && result.score > 0) board = spawnTile(board);
       score += result.score;
-      if (!won && reachedTarget(board)) won = true;
+      if (result.score >= 32) flash(grid);
+      if (!won && reachedTarget(board, target)) won = true;
       if (!canSlide(board)) {
         over = true;
         paint();
         saveResult({ win: won, score, goal: 'high' });
-        showResult({ heading: won ? '2048' : '終了', detail: `${score}点`, onAgain: restart });
+        showResult({ heading: won ? String(target) : '終了', detail: `${score}点`, onAgain: restart });
         return;
       }
       paint();

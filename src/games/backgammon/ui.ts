@@ -1,3 +1,4 @@
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
 import {
   announce,
@@ -15,6 +16,7 @@ import {
   sleep,
   type PlayMode,
 } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   applyStep,
   chooseSequence,
@@ -37,6 +39,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
@@ -53,7 +56,9 @@ export function mount(root: HTMLElement): void {
     svg.setAttribute('class', 'fit-svg');
     const diceRow = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, svg, diceRow, el('p', 'legend', '金色のポイントから、進める先を選びます。バーにいるときは先に戻します。'), actions);
+    const festival = readRuleset() === 'variant';
+    const copies = 4;
+    root.replaceChildren(status, svg, diceRow, actions);
 
     const slot = (index: number) => {
       const pad = 18;
@@ -83,7 +88,7 @@ export function mount(root: HTMLElement): void {
     const paint = () => {
       if (!alive()) return;
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = `${names[state.turn]}の番　上げ ${names[0]} ${state.off[0]} / ${names[1]} ${state.off[1]}　バー ${state.bar[0]}・${state.bar[1]}`;
+      status.textContent = `${names[state.turn]}の番　上げ ${names[0]} ${state.off[0]} / ${names[1]} ${state.off[1]}　バー ${state.bar[0]}・${state.bar[1]}${festival ? '　変則' : ''}`;
       svg.replaceChildren();
       const frame = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       frame.setAttribute('x', '10');
@@ -126,7 +131,12 @@ export function mount(root: HTMLElement): void {
           label.setAttribute('x', String(place.x + place.width / 2));
           label.setAttribute('y', String(place.top ? base + 20 : base - 12));
           label.setAttribute('text-anchor', 'middle');
-          label.setAttribute('font-size', '10');
+          label.setAttribute('font-size', '11');
+          label.setAttribute('font-weight', '700');
+          label.setAttribute('fill', count > 0 ? '#1c1917' : '#fff8ea');
+          label.setAttribute('stroke', count > 0 ? '#fff8ea' : '#1c1917');
+          label.setAttribute('stroke-width', '0.6');
+          label.setAttribute('paint-order', 'stroke');
           label.textContent = String(total);
           svg.append(label);
         }
@@ -150,7 +160,12 @@ export function mount(root: HTMLElement): void {
       barText.setAttribute('x', '320');
       barText.setAttribute('y', '235');
       barText.setAttribute('text-anchor', 'middle');
-      barText.setAttribute('font-size', '12');
+      barText.setAttribute('font-size', '13');
+      barText.setAttribute('font-weight', '700');
+      barText.setAttribute('fill', '#1c1917');
+      barText.setAttribute('stroke', '#fff8ea');
+      barText.setAttribute('stroke-width', '0.6');
+      barText.setAttribute('paint-order', 'stroke');
       barText.textContent = `${state.bar[0]}/${state.bar[1]}`;
       svg.append(barText);
       if (targets.some((step) => step.to < 0)) {
@@ -187,7 +202,7 @@ export function mount(root: HTMLElement): void {
         paint();
         return;
       }
-      state = applyStep(state, step);
+      state = applyStep(state, step, festival);
       options = options.filter((path) => path[0]?.from === step.from && path[0]?.to === step.to && path[0]?.die === step.die).map((path) => path.slice(1));
       dice = dice.filter((value, dieIndex) => dieIndex !== dice.indexOf(step.die));
       from = null;
@@ -221,9 +236,10 @@ export function mount(root: HTMLElement): void {
     const beginTurn = async () => {
       if (!alive() || winnerOf(state)) return;
       const roll: [number, number] = [rollFace(), rollFace()];
-      rolled = roll[0] === roll[1] ? [roll[0], roll[0], roll[0], roll[0]] : [...roll];
-      dice = expandDice(roll);
-      options = sequences(state, dice);
+      const doubled = roll[0] === roll[1];
+      rolled = doubled ? Array.from({ length: copies }, () => roll[0]) : [...roll];
+      dice = doubled ? expandDice(roll, copies) : [roll[0], roll[1]];
+      options = sequences(state, dice, festival);
       from = null;
       if (options.length === 0 || options.every((path) => path.length === 0)) {
         announce('使える目がありません');
@@ -238,11 +254,12 @@ export function mount(root: HTMLElement): void {
       }
       paint();
       if (!human()) {
-        const path = chooseSequence(state, dice);
+        const path = chooseSequence(state, dice, festival);
+        await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => svg });
         for (const step of path) {
-          await sleep(280);
+          await sleep(160);
           if (!alive()) return;
-          state = applyStep(state, step);
+          state = applyStep(state, step, festival);
           const winner = winnerOf(state);
           paint();
           if (winner !== null) {

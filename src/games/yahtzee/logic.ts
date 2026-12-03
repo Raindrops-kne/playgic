@@ -43,6 +43,12 @@ function run(dice: number[]): number {
   return uniq.length === 0 ? 0 : best;
 }
 
+export function scoreForRules(category: YCat, dice: number[], festival = false): number {
+  const raw = categoryScore(category, dice);
+  if (!festival || raw <= 0) return raw;
+  return counts(dice).some((count) => count === 5) ? raw * 2 : raw;
+}
+
 export function categoryScore(category: YCat, dice: number[]): number {
   const tally = counts(dice);
   const face = FACE[category];
@@ -65,13 +71,13 @@ export function upperTotal(sheet: YSheet): number {
   return UPPER.reduce((total, category) => total + (sheet[category] ?? 0), 0);
 }
 
-export function upperBonus(sheet: YSheet): number {
-  return upperTotal(sheet) >= 63 ? 35 : 0;
+export function upperBonus(sheet: YSheet, line = 63): number {
+  return upperTotal(sheet) >= line ? 35 : 0;
 }
 
-export function totalScore(sheet: YSheet): number {
+export function totalScore(sheet: YSheet, line = 63): number {
   const lower = LOWER.reduce((total, category) => total + (sheet[category] ?? 0), 0);
-  return upperTotal(sheet) + upperBonus(sheet) + lower;
+  return upperTotal(sheet) + upperBonus(sheet, line) + lower;
 }
 
 export function openCategories(sheet: YSheet): YCat[] {

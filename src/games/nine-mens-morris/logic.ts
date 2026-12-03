@@ -62,14 +62,25 @@ export interface Morris {
   phase: 'place' | 'move' | 'remove';
   removals: number;
   winner: 0 | 1 | 2;
+  fly: boolean;
+  surge: boolean;
 }
 
-export function initialMorris(): Morris {
-  return { board: Array<number>(24).fill(0), hand: [9, 9], turn: 1, phase: 'place', removals: 0, winner: 0 };
+export function initialMorris(fly = true, surge = false): Morris {
+  return { board: Array<number>(24).fill(0), hand: [9, 9], turn: 1, phase: 'place', removals: 0, winner: 0, fly, surge };
 }
 
 function clone(state: Morris): Morris {
-  return { board: state.board.slice(), hand: [...state.hand], turn: state.turn, phase: state.phase, removals: state.removals, winner: state.winner };
+  return {
+    board: state.board.slice(),
+    hand: [...state.hand],
+    turn: state.turn,
+    phase: state.phase,
+    removals: state.removals,
+    winner: state.winner,
+    fly: state.fly,
+    surge: state.surge,
+  };
 }
 
 export function pieceCount(board: readonly number[], player: number): number {
@@ -91,7 +102,7 @@ export function inMill(board: readonly number[], index: number): boolean {
 }
 
 export function flying(state: Morris, player: number): boolean {
-  return state.hand[player - 1] === 0 && pieceCount(state.board, player) === 3;
+  return state.fly && state.hand[player - 1] === 0 && pieceCount(state.board, player) === 3;
 }
 
 export function removable(state: Morris): number[] {
@@ -111,7 +122,7 @@ function finishTurn(state: Morris, made: number): Morris {
   const next = clone(state);
   if (made > 0) {
     next.phase = 'remove';
-    next.removals = made;
+    next.removals = made * (state.surge ? 2 : 1);
     return next;
   }
   return pass(next);
@@ -158,7 +169,8 @@ export function removePiece(state: Morris, index: number): Morris | null {
   const next = clone(state);
   next.board[index] = 0;
   next.removals -= 1;
-  if (next.removals > 0) return next;
+  const opponent = next.turn === 1 ? 2 : 1;
+  if (next.removals > 0 && pieceCount(next.board, opponent) > 0 && removable(next).length > 0) return next;
   return pass(next);
 }
 

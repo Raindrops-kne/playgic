@@ -64,12 +64,40 @@ export function kingCaught(board: readonly number[], king: number): boolean {
   return ORTH.every(([dr, dc]) => closesKing(board, neighbor(king, dr, dc)));
 }
 
-export function applyHnef(board: readonly number[], from: number, to: number): { board: number[]; winner: 0 | 1 | 2 } {
+function onRim(index: number): boolean {
+  const row = rowOf(index);
+  const col = colOf(index);
+  return row === 0 || col === 0 || row === H_SIZE - 1 || col === H_SIZE - 1;
+}
+
+function shoveAttackers(board: number[], king: number): void {
+  for (const [dr, dc] of ORTH) {
+    const adjacent = neighbor(king, dr, dc);
+    if (adjacent === null || board[adjacent] !== 1) continue;
+    const far = neighbor(adjacent, dr, dc);
+    if (far === null) {
+      board[adjacent] = 0;
+      continue;
+    }
+    if (board[far] !== 0 || H_CORNERS.has(far) || far === H_THRONE) continue;
+    board[far] = 1;
+    board[adjacent] = 0;
+  }
+}
+
+export function applyHnef(
+  board: readonly number[],
+  from: number,
+  to: number,
+  edgeEscape = false,
+  pulse = false,
+): { board: number[]; winner: 0 | 1 | 2 } {
   const next = board.slice();
   const piece = next[from] ?? 0;
   next[to] = piece;
   next[from] = 0;
-  if (piece === 3 && H_CORNERS.has(to)) return { board: next, winner: 2 };
+  if (pulse && piece === 3) shoveAttackers(next, to);
+  if (piece === 3 && (edgeEscape ? onRim(to) : H_CORNERS.has(to))) return { board: next, winner: 2 };
   if (piece === 3 && kingCaught(next, to)) return { board: next, winner: 1 };
   const me = sideOf(piece);
   for (const [dr, dc] of ORTH) {

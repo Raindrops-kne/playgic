@@ -73,6 +73,51 @@ export function columnClues(puzzle: Nonogram): number[][] {
   return Array.from({ length: width }, (_, col) => lineClues(Array.from({ length: size }, (__, row) => bits[row * width + col] === true)));
 }
 
+export function festivalMirror(marks: readonly ('empty' | 'fill' | 'cross')[], puzzle: Nonogram): ('empty' | 'fill' | 'cross')[] {
+  const next = marks.slice();
+  const width = puzzle.rows[0]?.length ?? 0;
+  const height = puzzle.rows.length;
+  const target = patternOf(puzzle);
+  const sameLine = (from: number, to: number, across: boolean) => {
+    for (let step = 0; step < (across ? height : width); step += 1) {
+      const left = across ? step * width + from : from * width + step;
+      const right = across ? step * width + to : to * width + step;
+      if (target[left] !== target[right]) return false;
+    }
+    return true;
+  };
+  const paintLine = (from: number, to: number, across: boolean) => {
+    for (let step = 0; step < (across ? height : width); step += 1) {
+      const source = across ? step * width + from : from * width + step;
+      const dest = across ? step * width + to : to * width + step;
+      next[dest] = target[source] ? 'fill' : 'cross';
+    }
+  };
+  const lineDone = (index: number, across: boolean) => {
+    const span = across ? height : width;
+    for (let step = 0; step < span; step += 1) {
+      const cell = across ? step * width + index : index * width + step;
+      if ((next[cell] === 'fill') !== (target[cell] === true)) return false;
+    }
+    return true;
+  };
+  for (let row = 0; row < height; row += 1) {
+    if (!lineDone(row, false)) continue;
+    for (const other of [row - 1, row + 1]) {
+      if (other < 0 || other >= height || !sameLine(row, other, false)) continue;
+      paintLine(row, other, false);
+    }
+  }
+  for (let col = 0; col < width; col += 1) {
+    if (!lineDone(col, true)) continue;
+    for (const other of [col - 1, col + 1]) {
+      if (other < 0 || other >= width || !sameLine(col, other, true)) continue;
+      paintLine(col, other, true);
+    }
+  }
+  return next;
+}
+
 export function matchesPattern(filled: readonly boolean[], puzzle: Nonogram): boolean {
   const target = patternOf(puzzle);
   return target.every((bit, index) => bit === (filled[index] === true));

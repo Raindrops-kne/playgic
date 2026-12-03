@@ -30,7 +30,8 @@ export function surakartaStart(): number[] {
   return board;
 }
 
-export function suraSteps(board: readonly number[], from: number): number[] {
+export function suraSteps(board: readonly number[], from: number, orthogonalOnly = false): number[] {
+  if (orthogonalOnly) return orthogonal(from).filter((index) => board[index] === 0);
   const row = Math.floor(from / S_SIZE);
   const col = from % S_SIZE;
   const found: number[] = [];
@@ -45,6 +46,13 @@ export function suraSteps(board: readonly number[], from: number): number[] {
     }
   }
   return found;
+}
+
+export function suraBurst(board: readonly number[], to: number, seat: 1 | 2): number[] {
+  return orthogonal(to).filter((index) => {
+    const cell = board[index] ?? 0;
+    return cell !== 0 && cell !== seat;
+  });
 }
 
 export function suraCapture(board: readonly number[], from: number, seat: 1 | 2): number[] {

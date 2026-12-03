@@ -18,35 +18,45 @@ export interface KonaJump {
   taken: number[];
 }
 
-function explore(board: readonly number[], size: number, start: number, seat: 1 | 2): KonaJump[] {
+function explore(board: readonly number[], size: number, start: number, seat: 1 | 2, long = false): KonaJump[] {
   const jumps: KonaJump[] = [];
+  const spans = long ? [2, 3] : [2];
   const walk = (current: number, taken: number[], live: number[]) => {
     const row = Math.floor(current / size);
     const col = current % size;
     for (const [dr, dc] of ORTH) {
-      const landRow = row + dr * 2;
-      const landCol = col + dc * 2;
-      if (landRow < 0 || landCol < 0 || landRow >= size || landCol >= size) continue;
-      const over = (row + dr) * size + (col + dc);
-      const land = landRow * size + landCol;
-      if (live[over] === 0 || live[over] === seat || live[land] !== 0) continue;
-      const nextTaken = [...taken, over];
-      const next = live.slice();
-      next[land] = seat;
-      next[current] = 0;
-      next[over] = 0;
-      jumps.push({ from: start, to: land, taken: nextTaken });
-      walk(land, nextTaken, next);
+      for (const span of spans) {
+        const landRow = row + dr * span;
+        const landCol = col + dc * span;
+        if (landRow < 0 || landCol < 0 || landRow >= size || landCol >= size) continue;
+        const land = landRow * size + landCol;
+        if (live[land] !== 0) continue;
+        const mids: number[] = [];
+        let blocked = false;
+        for (let step = 1; step < span; step += 1) {
+          const mid = (row + dr * step) * size + (col + dc * step);
+          if (live[mid] === 0 || live[mid] === seat) blocked = true;
+          else mids.push(mid);
+        }
+        if (blocked || mids.length === 0) continue;
+        const nextTaken = [...taken, ...mids];
+        const next = live.slice();
+        next[land] = seat;
+        next[current] = 0;
+        for (const mid of mids) next[mid] = 0;
+        jumps.push({ from: start, to: land, taken: nextTaken });
+        walk(land, nextTaken, next);
+      }
     }
   };
   walk(start, [], board.slice());
   return jumps;
 }
 
-export function jumpsFor(board: readonly number[], size: number, seat: 1 | 2): KonaJump[] {
+export function jumpsFor(board: readonly number[], size: number, seat: 1 | 2, long = false): KonaJump[] {
   const jumps: KonaJump[] = [];
   board.forEach((cell, index) => {
-    if (cell === seat) jumps.push(...explore(board, size, index, seat));
+    if (cell === seat) jumps.push(...explore(board, size, index, seat, long));
   });
   return jumps;
 }

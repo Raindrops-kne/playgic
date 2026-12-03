@@ -1,3 +1,6 @@
+import { playSound } from '../../components/game-ui/SoundManager';
+import { renderWinOverlay } from '../../components/game-ui/WinOverlay';
+import { clearDuelMood, noteResult, readTempo } from './ai-turn';
 import type { ScoreType } from '../../data/games';
 import { commit, formatRecord, statsFor } from './stats';
 
@@ -23,7 +26,8 @@ export function button(label: string, className: string, onClick: () => void): H
 
 export function sleep(ms: number): Promise<void> {
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return new Promise((resolve) => setTimeout(resolve, reduced ? 0 : ms));
+  const scale = readTempo() === 'fast' ? 0.55 : 1;
+  return new Promise((resolve) => setTimeout(resolve, reduced ? 0 : Math.round(ms * scale)));
 }
 
 export function rollFace(rng: () => number = Math.random): number {
@@ -102,32 +106,36 @@ export async function copyText(text: string): Promise<boolean> {
 
 export function hideResult(): void {
   const panel = document.getElementById('game-end');
+  clearDuelMood();
   if (!panel) return;
   panel.hidden = true;
   panel.replaceChildren();
 }
 
-export function showResult(options: { heading: string; detail: string; onAgain: () => void }): void {
+export function showResult(options: { heading: string; detail: string; onAgain: () => void; celebrate?: boolean }): void {
   const meta = rootMeta();
   const panel = document.getElementById('game-end');
   if (!panel) return;
+  const celebrate = options.celebrate ?? !/(負け|バースト|ゲームオーバー|なくなり|引き分け|敗北)/.test(options.heading);
+  noteResult(options.heading);
   panel.hidden = false;
-  panel.replaceChildren();
-  const heading = el('h2', 'end-title', options.heading);
-  const detail = el('p', 'end-detail', options.detail);
-  const actions = el('div', 'end-actions');
-  const again = button('もう一度遊ぶ', 'btn primary', () => {
-    hideResult();
-    options.onAgain();
+  if (celebrate) playSound('win');
+  renderWinOverlay(panel, {
+    heading: options.heading,
+    detail: options.detail,
+    celebrate,
+    onAgain: () => {
+      playSound('click');
+      hideResult();
+      options.onAgain();
+    },
+    onCopy: (copy) => {
+      const text = [`Playgic｜${meta.title}`, options.heading, options.detail, location.href].filter(Boolean).join('\n');
+      void copyText(text).then((ok) => {
+        copy.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+      });
+    },
   });
-  const copy = button('結果をコピー', 'btn', () => {
-    const text = [`Playgic｜${meta.title}`, options.heading, options.detail, location.href].filter(Boolean).join('\n');
-    void copyText(text).then((ok) => {
-      copy.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
-    });
-  });
-  actions.append(again, copy);
-  panel.append(heading, detail, actions);
 }
 
 export function saveResult(patch: { win?: boolean; score?: number; goal?: 'high' | 'low'; time?: number }): void {

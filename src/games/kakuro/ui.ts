@@ -1,5 +1,7 @@
+import { playSound } from '../../components/game-ui/SoundManager';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { kakuroConflicts, kakuroSolved, KAKURO, type KakuroPuzzle } from './logic';
+import { onRuleset, readRuleset } from '../shared/ruleset';
+import { festivalFill, kakuroConflicts, kakuroSolved, KAKURO, type KakuroPuzzle } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -10,10 +12,12 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
+    const festival = readRuleset() === 'variant';
     let values = Array(puzzle.size * puzzle.size).fill(0);
     let selected = puzzle.cells.findIndex((cell) => cell.kind === 'white');
     let seconds = 0;
@@ -24,10 +28,11 @@ export function mount(root: HTMLElement): void {
     const grid = el('div', 'board-grid');
     const pad = el('div', 'row-actions');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, actions, grid, pad, el('p', 'legend', '縦横の合計になるように1から9を入れます。同じ連続マスで数字は重なりません。'));
+    root.replaceChildren(status, actions, grid, pad);
 
     const paint = () => {
-      status.textContent = done ? '終局' : `${puzzle.name}　${seconds}秒`;
+      const mark = festival ? '　変則' : '';
+      status.textContent = done ? `終局${mark}` : `${puzzle.name}　${seconds}秒${mark}`;
       const bad = new Set(kakuroConflicts(puzzle, values));
       grid.className = `board-grid t${puzzle.size}`;
       grid.style.width = 'min(100%, 28rem)';
@@ -42,7 +47,7 @@ export function mount(root: HTMLElement): void {
           grid.append(el('span', 'sq given clue', text));
           return;
         }
-        const node = button(values[index] ? String(values[index]) : '', `sq${selected === index ? ' legal' : ''}${bad.has(index) ? ' bad' : ''}`, () => {
+        const node = button(values[index] ? String(values[index]) : '', `sq puzzle-num${selected === index ? ' legal' : ''}${bad.has(index) ? ' bad' : ''}`, () => {
           selected = index;
           paint();
         });
@@ -70,10 +75,12 @@ export function mount(root: HTMLElement): void {
         timer = window.setInterval(() => {
           if (!alive() || done) return;
           seconds += 1;
-          status.textContent = `${puzzle.name}　${seconds}秒`;
+          status.textContent = `${puzzle.name}　${seconds}秒${festival ? '　変則' : ''}`;
         }, 1000);
       }
       values[selected] = digit;
+      if (festival && digit > 0) values = festivalFill(puzzle, values);
+      playSound('click');
       if (kakuroSolved(puzzle, values)) {
         done = true;
         window.clearInterval(timer);

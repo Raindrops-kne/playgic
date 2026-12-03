@@ -80,6 +80,33 @@ export function kakuroConflicts(puzzle: KakuroPuzzle, values: readonly number[])
   return [...bad];
 }
 
+export function festivalFill(puzzle: KakuroPuzzle, values: readonly number[]): number[] {
+  const next = values.slice();
+  const runs = kakuroRuns(puzzle);
+  for (let guard = 0; guard < 12; guard += 1) {
+    let changed = false;
+    for (const run of runs) {
+      const digits = run.cells.map((index) => next[index] ?? 0);
+      if (digits.some((digit) => digit === 0)) continue;
+      if (kakuroConflicts(puzzle, next).some((index) => run.cells.includes(index))) continue;
+      for (const cell of run.cells) {
+        const cross = runs.find((other) => other !== run && other.cells.includes(cell) && other.cells.some((index) => (next[index] ?? 0) === 0));
+        if (!cross) continue;
+        const empties = cross.cells.filter((index) => (next[index] ?? 0) === 0);
+        if (empties.length !== 1) continue;
+        const used = cross.cells.map((index) => next[index] ?? 0).filter((digit) => digit > 0);
+        const remain = cross.sum - used.reduce((total, digit) => total + digit, 0);
+        const hole = empties[0];
+        if (hole === undefined || remain < 1 || remain > 9 || used.includes(remain)) continue;
+        next[hole] = remain;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return next;
+}
+
 export function kakuroSolved(puzzle: KakuroPuzzle, values: readonly number[]): boolean {
   const whites = puzzle.cells.flatMap((cell, index) => (cell.kind === 'white' ? [index] : []));
   return whites.every((index) => (values[index] ?? 0) > 0) && kakuroConflicts(puzzle, values).length === 0;

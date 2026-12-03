@@ -1,3 +1,4 @@
+import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
 import {
   announce,
@@ -15,6 +16,7 @@ import {
   sleep,
   type PlayMode,
 } from '../shared/shell';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   G_CATS,
   G_LABEL,
@@ -40,6 +42,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
@@ -48,7 +51,9 @@ export function mount(root: HTMLElement): void {
     let seat = 0;
     let dice = [1, 1, 1, 1, 1];
     let holds = [false, false, false, false, false];
-    let rollsLeft = 3;
+    const festival = readRuleset() === 'variant';
+    const maxRolls = festival ? 4 : 3;
+    let rollsLeft = maxRolls;
     let used = 0;
     let rolled = false;
     const alive = () => life.alive(token);
@@ -85,7 +90,7 @@ export function mount(root: HTMLElement): void {
     };
 
     const assign = (category: GCat) => {
-      sheets[seat] = { ...sheets[seat], [category]: generalaAward(category, dice, used) };
+      sheets[seat] = { ...sheets[seat], [category]: generalaAward(category, dice, used, festival) };
       if (generalaOpen(sheets[0]).length === 0 && generalaOpen(sheets[1]).length === 0) {
         paint();
         const mine = scoreOf(0);
@@ -101,7 +106,7 @@ export function mount(root: HTMLElement): void {
     const nextTurn = () => {
       dice = [1, 1, 1, 1, 1];
       holds = [false, false, false, false, false];
-      rollsLeft = 3;
+      rollsLeft = maxRolls;
       used = 0;
       rolled = false;
       paint();
@@ -111,7 +116,7 @@ export function mount(root: HTMLElement): void {
     const paint = () => {
       if (!alive()) return;
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = `${names[seat]}の番　${names[0]} ${scoreOf(0)}　${names[1]} ${scoreOf(1)}　${used === 0 ? '未投' : `${used}投目`}`;
+      status.textContent = `${names[seat]}の番　${names[0]} ${scoreOf(0)}　${names[1]} ${scoreOf(1)}　${used === 0 ? '未投' : `${used}投目`}${maxRolls === 4 ? '　変則' : ''}`;
       renderDice(diceRow, dice, {
         holds,
         interactive: rolled && rollsLeft > 0 && human(seat),
@@ -140,7 +145,7 @@ export function mount(root: HTMLElement): void {
         sheet.append(el('p', 'sheet-label', `${names[owner]}　${scoreOf(owner)}点`));
         for (const category of G_CATS) {
           const filled = sheets[owner][category];
-          const preview = rolled && owner === seat && filled === undefined ? generalaAward(category, dice, used) : null;
+          const preview = rolled && owner === seat && filled === undefined ? generalaAward(category, dice, used, festival) : null;
           const row = button('', preview === null ? 'cat' : 'cat legal', () => {
             if (preview === null || !human(seat)) return;
             assign(category);
@@ -154,12 +159,12 @@ export function mount(root: HTMLElement): void {
     };
 
     async function runAi(): Promise<void> {
-      await sleep(280);
+      await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => root.querySelector('.die') });
       if (!alive()) return;
       dice = dice.map(() => rollFace());
       rolled = true;
       used = 1;
-      rollsLeft = 2;
+      rollsLeft = maxRolls - 1;
       if (special()) return;
       paint();
       while (rollsLeft > 0 && alive()) {

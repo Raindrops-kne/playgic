@@ -15,12 +15,17 @@ export interface UrState {
   pieces: [number[], number[]];
 }
 
-export function urStart(): UrState {
-  return { pieces: [Array(UR_PIECES).fill(-1), Array(UR_PIECES).fill(-1)] };
+export function urStart(count = UR_PIECES): UrState {
+  const pieces = Math.max(1, count);
+  return { pieces: [Array(pieces).fill(-1), Array(pieces).fill(-1)] };
+}
+
+export function rollUrCoins(rng: () => number = Math.random): number[] {
+  return [0, 1, 2, 3].map(() => (rng() < 0.5 ? 1 : 0));
 }
 
 export function rollUr(rng: () => number = Math.random): number {
-  return [0, 1, 2, 3].reduce((sum) => sum + (rng() < 0.5 ? 1 : 0), 0);
+  return rollUrCoins(rng).reduce((sum, face) => sum + face, 0);
 }
 
 export function urMoves(state: UrState, seat: 0 | 1, roll: number): UrMove[] {
@@ -48,11 +53,13 @@ export function urMoves(state: UrState, seat: 0 | 1, roll: number): UrMove[] {
   return moves;
 }
 
-export function applyUr(state: UrState, seat: 0 | 1, move: UrMove): { state: UrState; again: boolean } {
+export function applyUr(state: UrState, seat: 0 | 1, move: UrMove, festival = false): { state: UrState; again: boolean } {
   const pieces: [number[], number[]] = [state.pieces[0].slice(), state.pieces[1].slice()];
   pieces[seat][move.piece] = move.to;
   if (move.capture >= 0) pieces[seat === 0 ? 1 : 0][move.capture] = -1;
-  return { state: { pieces }, again: move.to < 14 && UR_ROSETTE.has(move.to) };
+  const rosette = move.to < 14 && UR_ROSETTE.has(move.to);
+  const captureAgain = festival && move.capture >= 0;
+  return { state: { pieces }, again: rosette || captureAgain };
 }
 
 export function urFinished(state: UrState, seat: 0 | 1): boolean {

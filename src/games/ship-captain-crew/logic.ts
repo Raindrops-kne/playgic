@@ -23,6 +23,10 @@ export function voyageOf(dice: readonly number[]): Voyage {
   return { ship: ship !== false, captain: captain !== false, crew: crew !== false, cargo, locked };
 }
 
+export function cargoScore(voyage: Voyage, festival = false): number {
+  return festival && voyage.crew ? voyage.cargo * 2 : voyage.cargo;
+}
+
 export function shouldRerollCargo(voyage: Voyage, rollsLeft: number): boolean {
   if (rollsLeft <= 0) return false;
   if (!voyage.crew) return true;

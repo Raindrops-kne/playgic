@@ -1,3 +1,5 @@
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { renderDice } from '../shared/dice';
 import {
   announce,
@@ -43,6 +45,7 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
@@ -60,7 +63,8 @@ export function mount(root: HTMLElement): void {
     const board = el('div', 'ludo');
     const diceRow = el('div', 'dice-row');
     const actions = el('div', 'row-actions');
-    root.replaceChildren(status, choices, board, diceRow, el('p', 'legend', '金色の駒が進みます。★のマスは安全です。'), actions);
+    const surge = readRuleset() === 'variant';
+    root.replaceChildren(status, choices, board, diceRow, actions);
     if (mode === 'local') {
       for (const count of [2, 3, 4]) {
         const choice = button(`${count}人`, count === seats ? 'btn primary' : 'btn', () => {
@@ -90,7 +94,7 @@ export function mount(root: HTMLElement): void {
       if (!alive()) return;
       const player = activePlayer(state);
       const meta = LUDO_META[player];
-      status.textContent = state.winner === null ? `${meta?.name ?? ''}の番` : '終局';
+      status.textContent = state.winner === null ? `${meta?.name ?? ''}の番${surge ? '　変則' : ''}` : '終局';
       board.replaceChildren();
       board.style.setProperty('--p0', LUDO_META[0].color);
       const finished = [0, 1, 2, 3].map((id) => (view[id] ?? []).filter((pos) => pos === 56).length);
@@ -162,7 +166,7 @@ export function mount(root: HTMLElement): void {
         const player = activePlayer(state);
         die = human(player) ? await new Promise<number>((resolve) => {
           actions.replaceChildren(button('サイコロを振る', 'btn primary', () => resolve(rollFace())));
-        }) : await sleep(280).then(() => rollFace());
+        }) : await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => root.querySelector('.ludo') }).then(() => rollFace());
         if (!alive()) return;
         shown = true;
         actions.replaceChildren();
@@ -172,7 +176,7 @@ export function mount(root: HTMLElement): void {
           await sleep(450);
           continue;
         }
-        legal = legalTokens(state, die);
+        legal = legalTokens(state, die, surge);
         paint();
         if (legal.length === 0) {
           announce('進める駒がありません');
@@ -188,7 +192,7 @@ export function mount(root: HTMLElement): void {
         waiting = null;
         if (!alive()) return;
         await animate(player, choice, die);
-        state = commitMove(state, choice, die);
+        state = commitMove(state, choice, die, true, surge);
         view = state.tokens.map((row) => row.slice());
         legal = [];
         paint();

@@ -1,3 +1,5 @@
+import { playAiBeat } from '../shared/ai-turn';
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
   currentMode,
   el,
@@ -8,7 +10,6 @@ import {
   seatName,
   session,
   showResult,
-  sleep,
   type PlayMode,
 } from '../shared/shell';
 import { aiStarMove, allMoves, boardCells, inGoal, parseKey, pieceMoves, pixel, tipCells, won, type StarMove } from './logic';
@@ -31,9 +32,12 @@ export function mount(root: HTMLElement): void {
     mode = next;
     restart();
   });
+  onRuleset(() => restart());
   restart();
 
   async function game(token: number): Promise<void> {
+    const variant = readRuleset() === 'variant';
+    const need = 10;
     const cells = boardCells();
     const board = new Set(cells);
     let pieces: [string[], string[]] = [tipCells(1), tipCells(-1)];
@@ -54,12 +58,12 @@ export function mount(root: HTMLElement): void {
     const maxX = Math.max(...points.map((point) => point[0]));
     const maxY = Math.max(...points.map((point) => point[1]));
     svg.setAttribute('viewBox', `${minX - 20} ${minY - 20} ${maxX - minX + 40} ${maxY - minY + 40}`);
-    root.replaceChildren(status, svg, el('p', 'legend', '金色が移動先です。破線は連続ジャンプの着地です。'));
+    root.replaceChildren(status, svg);
 
     const paint = () => {
       if (!alive()) return;
       const names = [seatName(mode, 0), seatName(mode, 1)];
-      status.textContent = over ? '終局' : `${names[turn]}の番　対角の薄い陣地がゴール`;
+      status.textContent = over ? '終局' : `${names[turn]}の番　対角へ ${need}${variant ? '　変則' : ''}`;
       const occupied = new Set([...pieces[0], ...pieces[1]]);
       const moves: StarMove[] = !over && selected && human(turn) ? pieceMoves(selected, occupied, board) : [];
       svg.replaceChildren();
@@ -67,6 +71,7 @@ export function mount(root: HTMLElement): void {
         const [q, r] = parseKey(cell);
         const [x, y] = pixel(q, r, 15);
         const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.dataset.cell = cell;
         poly.setAttribute('points', hexPoints(x, y, 13));
         const goal = inGoal(cell, 0) || inGoal(cell, 1);
         const move = moves.find((item) => item.to === cell);
@@ -108,24 +113,28 @@ export function mount(root: HTMLElement): void {
       paint();
       const names = [seatName(mode, 0), seatName(mode, 1)];
       saveResult({ win: player === 0 });
-      showResult({ heading: `${names[player]}の勝ち`, detail: '10個の駒が対角の陣地に入りました。', onAgain: restart });
+      showResult({
+        heading: `${names[player]}の勝ち`,
+        detail: `${need}個の駒が対角の陣地に入りました。`,
+        onAgain: restart,
+      });
     };
 
     const choose = (move: StarMove) => {
       if (over || !human(turn)) return;
+      const again = variant && !inGoal(move.from, turn) && inGoal(move.to, turn);
       pieces[turn] = pieces[turn].map((cell) => (cell === move.from ? move.to : cell));
       selected = null;
-      if (won(pieces[turn], turn)) {
+      if (won(pieces[turn], turn, need)) {
         finish(turn);
         return;
       }
-      turn = turn === 0 ? 1 : 0;
+      if (!again) turn = turn === 0 ? 1 : 0;
       paint();
       if (!human(turn)) void ai();
     };
 
     const ai = async () => {
-      await sleep(280);
       if (!alive() || over || human(turn)) return;
       const occupied = new Set([...pieces[0], ...pieces[1]]);
       const moves = allMoves(pieces[turn], occupied, board);
@@ -135,13 +144,23 @@ export function mount(root: HTMLElement): void {
         paint();
         return;
       }
-      pieces[turn] = pieces[turn].map((cell) => (cell === move.from ? move.to : cell));
-      if (won(pieces[turn], turn)) {
-        finish(turn);
-        return;
-      }
-      turn = turn === 0 ? 1 : 0;
-      paint();
+      await playAiBeat({
+        alive,
+        aim: () => svg.querySelector(`[data-cell="${move.to}"]`),
+        sound: 'click',
+        tone: 'calm',
+        act: () => {
+          const again = variant && !inGoal(move.from, turn) && inGoal(move.to, turn);
+          pieces[turn] = pieces[turn].map((cell) => (cell === move.from ? move.to : cell));
+          if (won(pieces[turn], turn, need)) {
+            finish(turn);
+            return;
+          }
+          if (!again) turn = turn === 0 ? 1 : 0;
+          paint();
+        },
+      });
+      if (alive() && !over && !human(turn)) void ai();
     };
 
     paint();

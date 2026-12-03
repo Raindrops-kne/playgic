@@ -17,6 +17,7 @@ describe('ファノロナの連続捕獲', () => {
     away[20] = 1;
     const withdraw = fanMoves(away, 1).find((move) => move.from === 20 && move.to === 21 && !move.approach);
     expect(withdraw?.taken).toEqual([19, 18]);
+    expect(fanMoves(away, 1, null, true).some((move) => move.from === 20 && move.to === 21 && move.taken.length > 0)).toBe(false);
   });
 
   it('取った直後は来た方向へは戻れない', () => {

@@ -102,6 +102,36 @@ export function toggleBridge(islands: readonly Island[], bridges: readonly Bridg
   return [...rest, { a, b, count: next }];
 }
 
+export function festivalBridge(islands: readonly Island[], bridges: readonly Bridge[]): Bridge[] {
+  let next = bridges.map((bridge) => ({ ...bridge }));
+  for (let guard = 0; guard < islands.length; guard += 1) {
+    const used = islands.map(() => 0);
+    for (const bridge of next) {
+      used[bridge.a] = (used[bridge.a] ?? 0) + bridge.count;
+      used[bridge.b] = (used[bridge.b] ?? 0) + bridge.count;
+    }
+    let added = false;
+    for (let left = 0; left < islands.length && !added; left += 1) {
+      if ((islands[left]?.need ?? 0) - (used[left] ?? 0) !== 1) continue;
+      const options: number[] = [];
+      for (let right = 0; right < islands.length; right += 1) {
+        if (right === left) continue;
+        if ((islands[right]?.need ?? 0) - (used[right] ?? 0) < 1) continue;
+        if ((bridgeBetween(next, left, right)?.count ?? 0) >= 2) continue;
+        if (!canBridge(islands, next, left, right)) continue;
+        options.push(right);
+      }
+      if (options.length !== 1) continue;
+      const toggled = toggleBridge(islands, next, left, options[0]!);
+      if (!toggled) continue;
+      next = toggled;
+      added = true;
+    }
+    if (!added) break;
+  }
+  return next;
+}
+
 export function hashiConnected(islands: readonly Island[], bridges: readonly Bridge[]): boolean {
   if (!islands.length) return false;
   const parent = islands.map((_, index) => index);

@@ -64,15 +64,18 @@ function revealTop(column: PileCard[]): void {
   if (top) top.up = true;
 }
 
-export function drawStock(state: Solitaire): Solitaire {
+export function drawStock(state: Solitaire, count = 1): Solitaire {
   const next = clone(state);
   if (next.stock.length === 0) {
     next.stock = next.waste.reverse().map((card) => ({ ...card, up: false }));
     next.waste = [];
     return next;
   }
-  const card = next.stock.pop();
-  if (card) next.waste.push({ ...card, up: true });
+  const take = Math.min(Math.max(count, 1), next.stock.length);
+  for (let index = 0; index < take; index += 1) {
+    const card = next.stock.pop();
+    if (card) next.waste.push({ ...card, up: true });
+  }
   return next;
 }
 
@@ -130,6 +133,39 @@ function foundationReady(card: Card, state: Solitaire): boolean {
   const redReady = (state.foundations[1]?.length ?? 0) >= card.rank - 1 && (state.foundations[2]?.length ?? 0) >= card.rank - 1;
   const blackReady = (state.foundations[0]?.length ?? 0) >= card.rank - 1 && (state.foundations[3]?.length ?? 0) >= card.rank - 1;
   return isRed(card) ? blackReady : redReady;
+}
+
+export function festivalFoundations(state: Solitaire): Solitaire {
+  let next = clone(state);
+  for (let guard = 0; guard < 20; guard += 1) {
+    let moved = false;
+    for (let suit = 0; suit < 4; suit += 1) {
+      const have = next.foundations[suit]?.length ?? 0;
+      if (have === 0) continue;
+      const need = have + 1;
+      const waste = next.waste.at(-1);
+      if (waste && waste.suit === suit && waste.rank === need) {
+        const applied = moveWasteToFoundation(next);
+        if (applied) {
+          next = applied;
+          moved = true;
+          continue;
+        }
+      }
+      for (let column = 0; column < next.tableau.length; column += 1) {
+        const card = next.tableau[column]?.at(-1);
+        if (!card?.up || card.suit !== suit || card.rank !== need) continue;
+        const applied = moveTableauToFoundation(next, column);
+        if (applied) {
+          next = applied;
+          moved = true;
+          break;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return next;
 }
 
 export function autoCollect(state: Solitaire): Solitaire {

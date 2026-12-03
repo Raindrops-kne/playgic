@@ -1,3 +1,4 @@
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
 import { dealTen, evaluateTen, expressionNumbers, usesExactNumbers } from './logic';
 
@@ -9,11 +10,13 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
     const alive = () => life.alive(token);
-    let round = dealTen();
+    const festival = readRuleset() === 'variant';
+    let round = dealTen(Math.random, false);
     let tokens: string[] = [];
     let score = 0;
     let left = 60;
@@ -22,7 +25,7 @@ export function mount(root: HTMLElement): void {
     const expression = el('p', 'status-line');
     const numbers = el('div', 'row-actions');
     const ops = el('div', 'row-actions');
-    root.replaceChildren(status, expression, numbers, ops, el('p', 'legend', '4つの数字を一度ずつ使い、10になる式を作ります。'));
+    root.replaceChildren(status, expression, numbers, ops);
 
     const tick = window.setInterval(() => {
       if (!alive() || ended) return;
@@ -38,7 +41,7 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
-      status.textContent = ended ? `終了　${score}問` : `残り ${left}秒　${score}問`;
+      status.textContent = ended ? `終了　${score}問` : `残り ${left}秒　${score}問${festival ? '　変則' : ''}`;
       expression.textContent = tokens.join(' ') || '式';
       const counts = usedCounts();
       const seen = new Map<number, number>();
@@ -47,7 +50,7 @@ export function mount(root: HTMLElement): void {
         const seenCount = seen.get(value) ?? 0;
         seen.set(value, seenCount + 1);
         const spent = counts.get(value) ?? 0;
-        const node = button(String(value), 'btn', () => push(String(value)));
+        const node = button(String(value), 'btn read-num', () => push(String(value)));
         node.disabled = ended || spent > seenCount;
         if (!node.disabled) node.classList.add('legal');
         numbers.append(node);
@@ -62,7 +65,7 @@ export function mount(root: HTMLElement): void {
       }));
       ops.append(button('10？', 'btn primary', check));
       ops.append(button('スキップ', 'btn', () => {
-        round = dealTen();
+        round = dealTen(Math.random, false);
         tokens = [];
         paint();
       }));
@@ -82,8 +85,8 @@ export function mount(root: HTMLElement): void {
         expression.textContent = '10になりません';
         return;
       }
-      score += 1;
-      round = dealTen();
+      score += festival && /[×÷]/.test(source) ? 2 : 1;
+      round = dealTen(Math.random, false);
       tokens = [];
       paint();
     };

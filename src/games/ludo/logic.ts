@@ -99,25 +99,38 @@ export function destination(from: number, roll: number): number | null {
   return next > 56 ? null : next;
 }
 
-export function legalTokens(state: LudoState, roll: number): number[] {
+function distances(roll: number, surge: boolean): number[] {
+  return surge && roll === 6 ? [12, 6] : [roll];
+}
+
+export function legalTokens(state: LudoState, roll: number, surge = false): number[] {
   if (state.winner !== null || roll < 1 || roll > 6) return [];
   if (state.sixes >= 2 && roll === 6) return [];
   const player = activePlayer(state);
   const found: number[] = [];
   for (let token = 0; token < 4; token += 1) {
     const from = state.tokens[player]?.[token] ?? -1;
-    const next = destination(from, roll);
-    if (next === null || blocked(state.tokens, player, next)) continue;
-    found.push(token);
+    for (const dist of distances(roll, surge)) {
+      const next = destination(from, dist);
+      if (next === null || blocked(state.tokens, player, next)) continue;
+      found.push(token);
+      break;
+    }
   }
   return found;
 }
 
-export function commitMove(state: LudoState, token: number, roll: number): LudoState {
-  if (!legalTokens(state, roll).includes(token)) return state;
+export function commitMove(state: LudoState, token: number, roll: number, bonusSix = true, surge = false): LudoState {
+  if (!legalTokens(state, roll, surge).includes(token)) return state;
   const player = activePlayer(state);
   const from = state.tokens[player]?.[token] ?? -1;
-  const to = destination(from, roll);
+  let to: number | null = null;
+  for (const dist of distances(roll, surge)) {
+    const next = destination(from, dist);
+    if (next === null || blocked(state.tokens, player, next)) continue;
+    to = next;
+    break;
+  }
   if (to === null) return state;
   const tokens = state.tokens.map((row) => row.slice());
   tokens[player]![token] = to;
@@ -134,7 +147,7 @@ export function commitMove(state: LudoState, token: number, roll: number): LudoS
     }
   }
   const won = (tokens[player] ?? []).every((pos) => pos === 56);
-  const extra = roll === 6 && !won;
+  const extra = bonusSix && roll === 6 && !won;
   return {
     tokens,
     order: state.order,

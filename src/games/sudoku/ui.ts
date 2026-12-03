@@ -1,5 +1,6 @@
+import { onRuleset, readRuleset } from '../shared/ruleset';
 import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
-import { conflictCells, generateSudoku, isSolved, type Difficulty } from './logic';
+import { conflictCells, festivalEcho, generateSudoku, isSolved, type Difficulty } from './logic';
 
 export function mount(root: HTMLElement): void {
   const life = session();
@@ -10,6 +11,7 @@ export function mount(root: HTMLElement): void {
     hideResult();
     stop = play(life.start());
   };
+  onRuleset(() => restart());
   restart();
 
   function play(token: number): () => void {
@@ -22,15 +24,16 @@ export function mount(root: HTMLElement): void {
     let seconds = 0;
     let running = false;
     let done = false;
+    const festival = readRuleset() === 'variant';
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid t9');
     const pad = el('div', 'row-actions');
     const levels = el('div', 'row-actions');
-    root.replaceChildren(status, levels, grid, el('p', 'legend', '金色のマスに、下の数字を入れます。重複は細い印が付きます。'), pad);
+    root.replaceChildren(status, levels, grid, pad);
 
     const paint = () => {
       const names = { easy: '初級', medium: '中級', hard: '上級' };
-      status.textContent = done ? `完成　${seconds}秒` : `${names[level]}　${seconds}秒`;
+      status.textContent = done ? `完成　${seconds}秒` : `${names[level]}　${seconds}秒${festival ? '　変則' : ''}`;
       levels.replaceChildren();
       for (const item of ['easy', 'medium', 'hard'] as const) {
         const node = button(names[item], item === level ? 'btn primary' : 'btn', () => {
@@ -45,7 +48,7 @@ export function mount(root: HTMLElement): void {
         const given = (puzzle[index] ?? 0) > 0;
         const cell = document.createElement('button');
         cell.type = 'button';
-        cell.className = 'sq sudoku';
+        cell.className = 'sq sudoku puzzle-num';
         if (given) cell.classList.add('given');
         if (index === selected) cell.classList.add('is-on');
         if (bad.has(index)) cell.classList.add('bad');
@@ -77,7 +80,8 @@ export function mount(root: HTMLElement): void {
     const tick = window.setInterval(() => {
       if (!alive() || !running || done) return;
       seconds += 1;
-      status.textContent = `${seconds}秒`;
+      const label = { easy: '初級', medium: '中級', hard: '上級' }[level];
+      status.textContent = `${label}　${seconds}秒${festival ? '　変則' : ''}`;
     }, 1000);
 
     const enter = (digit: number) => {
@@ -93,6 +97,15 @@ export function mount(root: HTMLElement): void {
       }
       values[selected] = digit;
       memos[selected]?.clear();
+      if (festival && digit > 0 && digit === solution[selected]) {
+        const echoed = festivalEcho(values, selected);
+        echoed.forEach((value, index) => {
+          if ((values[index] ?? 0) === 0 && value > 0 && value === solution[index]) {
+            values[index] = value;
+            memos[index]?.clear();
+          }
+        });
+      }
       if (digit > 0 && isSolved(values) && values.every((value, index) => value === solution[index])) {
         done = true;
         paint();
