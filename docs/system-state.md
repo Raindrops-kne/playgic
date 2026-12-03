@@ -7,7 +7,7 @@
 ## 画面
 
 - `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`ダーク`（または `ライト`）、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、56件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。該当 0 件のときだけ「該当するゲームはまだありません。」`<title>` は `Playgic`。meta description は `src/data/site.ts` の `SITE_DESCRIPTION`。canonical と `og:url` は `https://playgic.pages.dev/`。OGP は `og:title`、`og:description`、`og:type`、`og:locale`、`og:url` と Twitter card。JSON-LD は `WebSite`。
-- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` を短いチップと数字バッジに写す。手番は色点）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。はみ出す盤面はフェルト内で縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
+- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` を短いチップと数字バッジに写す。手番は色点）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。単一の盤はフェルトの左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。幅 640px 以下では上段の文字とアイコンを縮め、下段はボタンが折り返せるよう内容の高さになる。トップのカテゴリタブは、狭い幅ではラベルを折らずに折り返す。はみ出す盤面はフェルトの中央を基準に縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
 - `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。フッターには Bodic（`https://diet-tools.pages.dev`）と Knowgic（`https://knowgic.pages.dev`）もある。
 
 広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
@@ -163,7 +163,7 @@
 
 ### 動的ゲームページ
 
-- **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成する。プレイ中は 48px / 残り / 64px の筐体（マッチングナンバーズの下段だけ 96px）。ルール、操作、解説はガイドのダイアログ。終了はオーバーレイ。`VideoGame` の JSON-LD を出す。
+- **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成する。プレイ中は 48px / 残り / 64px の筐体（マッチングナンバーズの下段だけ 96px。幅 640px 以下の下段はボタンが収まる高さ）。単一の盤はフェルト中央。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。はみ出す盤は中央基準で縮小する。ルール、操作、解説はガイドのダイアログ。終了はオーバーレイ。`VideoGame` の JSON-LD を出す。
 - **関連ファイル一式**: `src/pages/games/[slug].astro`、`src/components/games/*.astro`、`src/components/game-ui/cabinet.ts`、`src/components/game-ui/avatars.ts`、`src/games/shared/ai-turn.ts`、`src/games/shared/boot.ts`、`src/layouts/BaseLayout.astro`
 - **移植時の差し替えポイント**: ゲームごとの import と条件分岐。`BaseLayout` の `play`。操作ボタンは `.row-actions`、状況文は `.status-line`。対戦の相手アバターは AI か 2人。テンポの保存名は `tempo`。canonical と `VideoGame.url` は `Astro.url.pathname` と `Astro.site` から同じ絶対 URL。静的ビルドでは末尾スラッシュ付き。
 - **汎用度**: `[ドメイン依存あり]`
@@ -184,7 +184,7 @@
 
 ### ゲーム画面の共通シェル
 
-- **部品名・機能概要**: DOM 生成、面取りした SVG サイコロ、モード購読、決着オーバーレイ、結果コピー、手番の破棄。
+- **部品名・機能概要**: DOM 生成、面取りした SVG サイコロ、モード購読、決着オーバーレイ、結果コピー、手番の破棄。はみ出す盤は `#table-felt` 内で中央を基準に縮小する。
 - **関連ファイル一式**: `src/games/shared/shell.ts`、`src/games/shared/dice.ts`、`src/games/shared/boot.ts`、`src/games/shared/ai-turn.ts`、`src/components/game-ui/avatars.ts`、`src/components/game-ui/DiceVisual.ts`、`src/components/game-ui/WinOverlay.ts`
 - **移植時の差し替えポイント**: モードイベント名 `playgic-mode`、盤面のルート `#game-root`、操作の置き場 `#game-controls`、状況の写し先 `#game-hud`。AI の間は `.cabinet.is-ai-lock`。ハイライトは `.is-aim`。ルールセットのイベント名は `playgic-ruleset`。
 - **汎用度**: `[軽微な設定変更で可]`

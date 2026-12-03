@@ -66,12 +66,13 @@ function fitStage(): void {
   const root = document.getElementById('game-root');
   if (!stage || !root) return;
   root.style.transform = 'none';
+  root.style.transformOrigin = 'center center';
   const needW = Math.max(root.scrollWidth, 1);
   const needH = Math.max(root.scrollHeight, 1);
   const scale = Math.min(1, stage.clientWidth / needW, stage.clientHeight / needH);
   if (scale < 0.995) {
     root.style.transform = `scale(${scale})`;
-    root.style.transformOrigin = 'top center';
+    root.style.transformOrigin = 'center center';
   }
 }
 

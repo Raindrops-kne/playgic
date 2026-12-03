@@ -61,9 +61,20 @@ button {
 
 .tabs {
   display: flex;
+  flex-wrap: nowrap;
   gap: 1rem;
   overflow-x: auto;
   border-bottom: 1px solid #e7e5e4;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .tabs button.is-on,
@@ -783,6 +794,7 @@ button {
   gap: 4px;
   width: min(100%, 34rem);
   margin-top: 1rem;
+  margin-inline: auto;
   touch-action: none;
 }
 
@@ -906,6 +918,7 @@ button.sq,
 .nono {
   width: min(100%, 36rem);
   margin-top: 1rem;
+  margin-inline: auto;
 }
 
 .nono-cols,
@@ -944,6 +957,7 @@ button.sq,
 
 .nim-rows {
   flex-direction: column;
+  align-items: center;
 }
 
 .pcard {
@@ -1002,6 +1016,7 @@ button.sq,
 .reflex {
   width: min(100%, 16rem);
   margin-top: 1rem;
+  margin-inline: auto;
   font-size: 1.3rem;
 }
 
@@ -1058,8 +1073,14 @@ body.play-page > main {
 
 .cabinet-bar {
   height: 48px;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 3px solid #2a1a10;
   box-shadow: inset 0 1px 0 rgba(255, 236, 210, 0.35);
+}
+
+.cabinet-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .cabinet-controls {
@@ -1160,6 +1181,8 @@ body.play-page > main {
 
 .cabinet-title {
   margin: 0;
+  flex: 0 1 auto;
+  min-width: 2.6rem;
   max-width: 4.6rem;
   overflow: hidden;
   color: #fff8ea;
@@ -1337,10 +1360,18 @@ body.play-page > main {
   min-width: 0;
   min-height: 0;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 0.35rem;
   overflow: hidden;
   padding: 0.4rem 0.75rem;
+}
+
+.play-page #game-root:has(.yz),
+.play-page #game-root:has(.sheet-grid),
+.play-page #game-root:has(.solitaire),
+.play-page #game-root:has(.mancala) {
+  align-items: stretch;
 }
 
 .play-page .status-line {
@@ -1360,9 +1391,15 @@ body.play-page > main {
 }
 
 .play-page .dice-row,
-.play-page .card-row {
+.play-page .card-row,
+.play-page .choice-row {
   justify-content: center;
   margin: 0;
+}
+
+.play-page .tile-row {
+  align-self: stretch;
+  width: 100%;
 }
 
 .play-page .kicker {
@@ -1652,6 +1689,7 @@ body.play-page > main {
   width: min(72vw, 16rem);
   aspect-ratio: 1;
   margin-top: 0.6rem;
+  margin-inline: auto;
   border-radius: 50%;
   border: 4px solid #1c1917;
   background: radial-gradient(circle at 40% 35%, #d6d3d1, #78716c 58%, #1c1917);
@@ -3401,6 +3439,168 @@ html[data-theme="dark"] .sq.fill,
 html[data-theme="dark"] .sq.on-light {
   background: #1c1917;
   color: #fff8ea;
+}
+
+@media (max-width: 640px) {
+  .site-header > div {
+    height: auto;
+    min-height: 3.5rem;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .site-header nav {
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .site-header nav a,
+  .site-header .nav-btn {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .logo {
+    flex: none;
+    font-size: 1.25rem;
+  }
+
+  #featured-title {
+    font-size: 2.35rem;
+    line-height: 1.15;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+    column-gap: 0.85rem;
+    overflow: visible;
+  }
+
+  .cabinet-bar,
+  .cabinet-controls {
+    gap: 0.1rem;
+    padding-left: max(0.18rem, env(safe-area-inset-left));
+    padding-right: max(0.18rem, env(safe-area-inset-right));
+  }
+
+  .cabinet,
+  .cabinet:has(#game-root[data-slug='number-match']) {
+    grid-template-rows: 48px minmax(0, 1fr) auto;
+  }
+
+  .cabinet-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+  }
+
+  .cabinet-icon.guide-open {
+    min-width: 0;
+    padding: 0 0.28rem;
+    font-size: 0.62rem;
+  }
+
+  .cabinet-bar .mode-switch {
+    gap: 0.1rem;
+  }
+
+  .cabinet-title {
+    min-width: 0;
+    max-width: 3.4rem;
+    font-size: 0.82rem;
+  }
+
+  .cabinet-hud {
+    min-width: 2.2rem;
+    overflow-x: auto;
+    font-size: 0.64rem;
+    gap: 0.16rem;
+    scrollbar-width: none;
+  }
+
+  .cabinet-hud::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-chip {
+    max-width: 4.4rem;
+    padding: 0.06rem 0.28rem;
+  }
+
+  .match-rail {
+    min-height: 42px;
+    padding-inline: 0.4rem;
+  }
+
+  .avatar-frame {
+    width: 36px;
+    height: 36px;
+  }
+
+  .play-page #game-root {
+    padding: 0.25rem 0.4rem;
+  }
+
+  .play-page .playing-card {
+    width: clamp(2.05rem, 11.5vw, 3.2rem);
+  }
+
+  .play-page .playing-card.is-compact {
+    max-width: 2.55rem;
+  }
+
+  .cabinet-controls {
+    height: auto;
+    min-height: 64px;
+    max-height: 42dvh;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    overflow: hidden auto;
+    padding-top: 0.28rem;
+    padding-bottom: max(0.28rem, env(safe-area-inset-bottom));
+  }
+
+  .cabinet:has(#game-root[data-slug='number-match']) .cabinet-controls {
+    height: auto;
+    min-height: 96px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .cabinet-controls .row-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.28rem;
+    row-gap: 0.28rem;
+  }
+
+  .cabinet-controls .btn {
+    min-height: 2.75rem;
+    padding: 0.32rem 0.5rem;
+    font-size: 0.82rem;
+    line-height: 1.15;
+  }
+
+  .cabinet-controls .btn.read-num {
+    min-width: 2rem;
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .tabs {
+    justify-content: center;
+    gap: 1.6rem;
+  }
+
+  .cabinet-controls .btn {
+    padding: 0.45rem 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

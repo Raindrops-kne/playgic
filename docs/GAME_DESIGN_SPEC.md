@@ -4,7 +4,7 @@
 
 ## 1. レイアウト
 
-プレイ画面は `100dvh` かつ `overflow: hidden` の1画面で完結する。縦スクロールでルールや盤面を追わせない。はみ出す盤は `#table-felt` の中で縮小する（`src/components/game-ui/cabinet.ts` の `fitStage`）。
+プレイ画面は `100dvh` かつ `overflow: hidden` の1画面で完結する。縦スクロールでルールや盤面を追わせない。単一の盤は `#game-root` の左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。はみ出す盤は `#table-felt` の中で中央を基準に縮小する（`src/components/game-ui/cabinet.ts` の `fitStage`）。
 
 3段は固定する。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 上 | `.cabinet-bar`。戻る、ゲーム名、`#game-hud`、対戦モード、テンポ、ルールセット、サウンド、テーマ、`ガイド` | 48px |
 | 中 | `#game-stage`。対戦とブラックジャックは `#match-rail`。盤は `#table-felt` 内の `#game-root` | 残り |
-| 下 | `#game-controls`。各ゲームの `.row-actions` をここへ移す | 64px |
+| 下 | `#game-controls`。各ゲームの `.row-actions` をここへ移す | 64px。幅 640px 以下はボタンが収まる高さ（マッチングナンバーズは 96px 以上） |
 
 サイト共通ヘッダーとフッターはゲームページに出さない。`BaseLayout` の `play` を使う。
 
