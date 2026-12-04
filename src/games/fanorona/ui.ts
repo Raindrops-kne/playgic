@@ -29,6 +29,7 @@ export function mount(root: HTMLElement): void {
     let board = fanoronaStart();
     let seat: 1 | 2 = 1;
     let chain: { from: number; reverse: [number, number] } | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
@@ -41,6 +42,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       status.textContent = done
         ? '終局'
@@ -54,7 +57,7 @@ export function mount(root: HTMLElement): void {
           if (!move) return;
           void act(move);
         });
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || !move;
         grid.append(node);
@@ -72,6 +75,7 @@ export function mount(root: HTMLElement): void {
       if (human()) playSound('click');
       const landed = festival ? withSplash(board, move) : move;
       board = applyFan(board, landed);
+      landAt = move.to;
       const dr = Math.floor(move.to / F_COLS) - Math.floor(move.from / F_COLS);
       const dc = (move.to % F_COLS) - (move.from % F_COLS);
       const next = landed.taken.length ? chainMoves(board, seat, landed.to, [dr, dc]) : [];

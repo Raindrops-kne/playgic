@@ -23,6 +23,7 @@ export function mount(root: HTMLElement): void {
     let pegs = hanoiStart(disks, pegCount);
     const past: number[][][] = [];
     let picked: number | null = null;
+    let landPeg = -1;
     let moves = 0;
     let done = false;
     const status = el('p', 'status-line');
@@ -31,6 +32,8 @@ export function mount(root: HTMLElement): void {
     root.replaceChildren(status, board, actions);
 
     const paint = () => {
+      const arrived = landPeg;
+      landPeg = -1;
       const mark = pegCount === 4 ? '　変則' : '';
       status.textContent = done ? `終局${mark}` : `${moves}手　最短 ${hanoiBest(disks)}${mark}`;
       board.replaceChildren();
@@ -41,11 +44,12 @@ export function mount(root: HTMLElement): void {
         const node = button('', `sq hanoi-peg${active ? ' legal' : ''}${picked === index ? ' is-on' : ''}`, () => choose(index));
         const stack = el('span', 'hanoi-stack');
         stack.setAttribute('aria-hidden', 'true');
-        for (const disk of peg) {
+        peg.forEach((disk, depth) => {
           const bit = el('i', 'hanoi-disk');
           bit.style.setProperty('--span', String(disk));
+          if (index === arrived && depth === peg.length - 1) bit.classList.add('is-land');
           stack.append(bit);
-        }
+        });
         node.append(stack);
         node.setAttribute('aria-label', peg.length ? `${peg.length}枚` : '空');
         node.disabled = done || (picked === null ? top === undefined : !legal && picked !== index);
@@ -84,6 +88,7 @@ export function mount(root: HTMLElement): void {
       const next = festival ? hanoiFollow(pegs, picked, index) : hanoiMove(pegs, picked, index);
       if (!next) return;
       past.push(pegs.map((peg) => peg.slice()));
+      landPeg = index;
       pegs = next;
       moves += 1;
       playSound('click');

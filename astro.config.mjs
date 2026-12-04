@@ -10,5 +10,13 @@ export default defineConfig({
   integrations: [sitemap()],
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      preserveSymlinks: true,
+    },
+    server: {
+      fs: {
+        allow: ['..'],
+      },
+    },
   },
 });

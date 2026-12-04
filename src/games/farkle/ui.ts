@@ -13,6 +13,7 @@ import {
   seatName,
   session,
   showResult,
+  paced,
   sleep,
   type PlayMode,
 } from '../shared/shell';
@@ -112,7 +113,7 @@ export function mount(root: HTMLElement): void {
         paint();
         window.setTimeout(() => {
           if (alive()) pass(true);
-        }, 500);
+        }, paced(720));
         return;
       }
       paint();
@@ -153,7 +154,7 @@ export function mount(root: HTMLElement): void {
         phase = 'choose';
         paint();
         if (!hasScoringDice(pool)) {
-          await sleep(500);
+          await sleep(640);
           pass(true);
           return;
         }
@@ -164,7 +165,7 @@ export function mount(root: HTMLElement): void {
         }
         picked = pool.map((_, index) => best.indexes.includes(index));
         paint();
-        await sleep(450);
+        await sleep(560);
         running += best.score;
         turnScore = running;
         left = best.indexes.length === pool.length ? 6 : pool.length - best.indexes.length;

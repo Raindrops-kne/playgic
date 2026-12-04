@@ -43,6 +43,7 @@ export function mount(root: HTMLElement): void {
     let pieces: [string[], string[]] = [tipCells(1), tipCells(-1)];
     let turn: 0 | 1 = 0;
     let selected: string | null = null;
+    let landCell = '';
     let over = false;
     const alive = () => life.alive(token);
     const human = (player: 0 | 1) => mode === 'local' || player === 0;
@@ -62,6 +63,8 @@ export function mount(root: HTMLElement): void {
 
     const paint = () => {
       if (!alive()) return;
+      const arrived = landCell;
+      landCell = '';
       const names = [seatName(mode, 0), seatName(mode, 1)];
       status.textContent = over ? '終局' : `${names[turn]}の番　対角へ ${need}${variant ? '　変則' : ''}`;
       const occupied = new Set([...pieces[0], ...pieces[1]]);
@@ -95,6 +98,7 @@ export function mount(root: HTMLElement): void {
           stone.setAttribute('fill', player === 0 ? '#1c1917' : '#9a3412');
           stone.setAttribute('stroke', cell === selected ? '#f3e6c4' : '#1c1917');
           stone.setAttribute('stroke-width', cell === selected ? '2' : '1');
+          if (cell === arrived) stone.classList.add('is-land');
           if (!over && human(turn) && player === turn) {
             stone.style.cursor = 'pointer';
             stone.addEventListener('click', () => {
@@ -124,6 +128,7 @@ export function mount(root: HTMLElement): void {
       if (over || !human(turn)) return;
       const again = variant && !inGoal(move.from, turn) && inGoal(move.to, turn);
       pieces[turn] = pieces[turn].map((cell) => (cell === move.from ? move.to : cell));
+      landCell = move.to;
       selected = null;
       if (won(pieces[turn], turn, need)) {
         finish(turn);
@@ -152,6 +157,7 @@ export function mount(root: HTMLElement): void {
         act: () => {
           const again = variant && !inGoal(move.from, turn) && inGoal(move.to, turn);
           pieces[turn] = pieces[turn].map((cell) => (cell === move.from ? move.to : cell));
+          landCell = move.to;
           if (won(pieces[turn], turn, need)) {
             finish(turn);
             return;

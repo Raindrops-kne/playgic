@@ -33,6 +33,7 @@ export function mount(root: HTMLElement): void {
     let opened: number | null = null;
     let seat: 1 | 2 = 1;
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const playingHuman = () => {
       if (mode === 'local') return true;
@@ -54,6 +55,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       status.textContent = done
         ? '終局'
         : `${phase === 'play' ? `${seat === 1 ? '黒' : '白'}の番` : `${phase === 'black' ? '黒' : '白'}が1つ除く`}${long ? '　変則' : ''}`;
@@ -65,7 +68,7 @@ export function mount(root: HTMLElement): void {
         const mine = cell === seat && jumps.some((jump) => jump.from === index);
         const removable = (phase === 'black' && cell === 1) || (phase === 'white' && cell === 2 && opened !== null && konaneAdjacent(size, opened, index));
         const node = button('', `sq${landings.includes(index) || mine || removable ? ' legal' : ''}`, () => choose(index));
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 1 ? '黒' : cell === 2 ? '白' : '空き');
         node.disabled = done || !playingHuman() || (!landings.includes(index) && !mine && !removable);
         grid.append(node);
@@ -98,6 +101,7 @@ export function mount(root: HTMLElement): void {
       if (phase === 'black') {
         board = board.slice();
         board[index] = 0;
+        landAt = index;
         opened = index;
         phase = 'white';
         seat = 2;
@@ -108,6 +112,7 @@ export function mount(root: HTMLElement): void {
       if (phase === 'white') {
         board = board.slice();
         board[index] = 0;
+        landAt = index;
         phase = 'play';
         seat = 1;
         paint();
@@ -119,6 +124,7 @@ export function mount(root: HTMLElement): void {
         const jump = jumps.find((item) => item.from === picked && item.to === index);
         if (jump) {
           board = applyKona(board, jump);
+          landAt = index;
           pass();
           return;
         }

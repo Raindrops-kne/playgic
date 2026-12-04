@@ -23,6 +23,7 @@ export function mount(root: HTMLElement): void {
     const past: number[][] = [];
     let moves = 0;
     let seconds = 0;
+    let fresh = new Set<number>();
     let done = false;
     const status = el('p', 'status-line');
     const grid = el('div', `board-grid t${size}`);
@@ -35,6 +36,8 @@ export function mount(root: HTMLElement): void {
     }, 1000);
 
     const paint = () => {
+      const marked = fresh;
+      fresh = new Set();
       const legal = new Set(legalTiles(board, size));
       const mark = festival ? '　変則' : '';
       status.textContent = done ? `完成　${moves}手　${seconds}秒${mark}` : `${moves}手　${seconds}秒${mark}`;
@@ -46,6 +49,7 @@ export function mount(root: HTMLElement): void {
         cell.textContent = value === 0 ? '' : String(value);
         if (value === 0) cell.classList.add('given');
         if (legal.has(index)) cell.classList.add('legal');
+        if (marked.has(index)) cell.classList.add('is-land');
         cell.disabled = done || value === 0;
         cell.addEventListener('click', () => slide(index));
         grid.append(cell);
@@ -66,8 +70,10 @@ export function mount(root: HTMLElement): void {
       if (!alive() || done) return;
       const next = slideTile(board, index, size);
       if (!next) return;
+      const before = board.slice();
       past.push(board.slice());
       board = festival ? festivalHop(next, size) : next;
+      fresh = new Set(board.flatMap((value, cell) => (value !== 0 && value !== before[cell] ? [cell] : [])));
       moves += 1;
       playSound('click');
       ripple(grid);

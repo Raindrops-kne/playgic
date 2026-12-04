@@ -1,3 +1,4 @@
+import { copyText } from 'gic-kit/clipboard';
 import { playSound } from '../../components/game-ui/SoundManager';
 import { renderWinOverlay } from '../../components/game-ui/WinOverlay';
 import { clearDuelMood, noteResult, readTempo } from './ai-turn';
@@ -24,10 +25,14 @@ export function button(label: string, className: string, onClick: () => void): H
   return node;
 }
 
-export function sleep(ms: number): Promise<void> {
+export function paced(ms: number): number {
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const scale = readTempo() === 'fast' ? 0.55 : 1;
-  return new Promise((resolve) => setTimeout(resolve, reduced ? 0 : Math.round(ms * scale)));
+  if (reduced) return 0;
+  return readTempo() === 'fast' ? Math.round(ms * 0.55) : ms;
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, paced(ms)));
 }
 
 export function rollFace(rng: () => number = Math.random): number {
@@ -82,27 +87,7 @@ export function refreshRecord(): void {
   node.textContent = formatRecord(statsFor(meta.slug), meta.scoreType, meta.scoreLabel);
 }
 
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.left = '-9999px';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
+export { copyText };
 
 export function hideResult(): void {
   const panel = document.getElementById('game-end');

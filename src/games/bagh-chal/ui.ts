@@ -34,6 +34,7 @@ export function mount(root: HTMLElement): void {
     let caught = 0;
     let turn: 'goat' | 'tiger' = 'goat';
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const humanPlays = () => mode === 'local' || (turn === 'tiger' ? humanTiger : !humanTiger);
     const status = el('p', 'status-line');
@@ -55,6 +56,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       status.textContent = done ? '終局' : `${turn === 'goat' ? '山羊' : '虎'}の番　残り ${left}　捕獲 ${caught}${festival ? '　変則' : ''}`;
       reserve.replaceChildren(chipTray('未配置', left, 'seed seed-light', 10), chipTray('捕獲', caught, 'seed seed-dark', 5));
       const places = turn === 'goat' && left > 0 ? goatPlaces(board) : [];
@@ -64,8 +67,8 @@ export function mount(root: HTMLElement): void {
       board.forEach((cell, index) => {
         const can = humanPlays() && (places.includes(index) || steps.some((move) => move.to === index && move.from === picked) || jumps.some((move) => move.to === index && (picked === null ? false : move.from === picked)) || (turn === 'tiger' && cell === 2 && jumps.some((move) => move.from === index)) || (turn === 'goat' && left === 0 && cell === 1 && steps.some((move) => move.from === index)));
         const node = button('', `sq${can || index === picked ? ' legal' : ''}`, () => choose(index));
-        if (cell === 2) node.append(pieceVisual('dark'));
-        else if (cell === 1) node.append(pieceVisual('light'));
+        if (cell === 2) node.append(pieceVisual('dark', { motion: index === arrived ? 'land' : undefined }));
+        else if (cell === 1) node.append(pieceVisual('light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 2 ? '虎' : cell === 1 ? '山羊' : '空き');
         node.disabled = done || !can;
         grid.append(node);
@@ -103,6 +106,7 @@ export function mount(root: HTMLElement): void {
       if (turn === 'goat' && left > 0) {
         board = board.slice();
         board[index] = 1;
+        landAt = index;
         left -= 1;
         void after();
         return;
@@ -120,6 +124,7 @@ export function mount(root: HTMLElement): void {
           return;
         }
         board = applyBagh(board, move.from, move.to);
+        landAt = move.to;
         void after();
         return;
       }
@@ -135,6 +140,7 @@ export function mount(root: HTMLElement): void {
         return;
       }
       board = applyBagh(board, move.from, move.to, move.capture);
+      landAt = move.to;
       if (move.capture >= 0) {
         caught += 1;
         if (festival) board[move.capture] = 2;

@@ -65,36 +65,10 @@ const pad = unit.length > 2 ? 'pr-16' : 'pr-12';
 </div>
 
 <script>
-  function formatRangeValue(value: number, step: string): string {
-    const decimals = (step.split('.')[1] ?? '').length;
-    const fixed = value.toFixed(decimals);
-    return decimals === 0 ? String(Math.round(value)) : fixed.replace(/\.?0+$/, '');
-  }
-
-  function bindSlider(slider: HTMLInputElement): void {
-    const id = slider.dataset.rangeFor;
-    if (!id) return;
-    const target = document.querySelector<HTMLInputElement>(`#${CSS.escape(id)}`);
-    if (!target || target.dataset.rangeBound === '1') return;
-    target.dataset.rangeBound = '1';
-    slider.addEventListener('input', () => {
-      target.value = formatRangeValue(Number(slider.value), slider.step || '1');
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    target.addEventListener('input', () => {
-      const next = Number(target.value);
-      if (!Number.isFinite(next)) return;
-      const min = Number(slider.min);
-      const max = Number(slider.max);
-      const clamped = Math.min(max, Math.max(min, next));
-      if (Number(slider.value) !== clamped) slider.value = String(clamped);
-    });
-  }
+  import { bindSliderFields } from 'gic-kit/range';
 
   function bindAll(): void {
-    for (const slider of document.querySelectorAll<HTMLInputElement>('input[type="range"][data-range-for]')) {
-      bindSlider(slider);
-    }
+    bindSliderFields();
   }
 
   bindAll();

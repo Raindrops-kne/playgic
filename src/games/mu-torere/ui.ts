@@ -73,6 +73,7 @@ export function mount(root: HTMLElement): void {
     let board = muStart();
     let seat: 1 | 2 = 1;
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
@@ -88,6 +89,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       status.textContent = done ? '終局' : `${names[seat - 1]}の番${festival ? '　変則' : ''}`;
       const moves = done ? [] : muMoves(board, seat);
@@ -100,7 +103,7 @@ export function mount(root: HTMLElement): void {
         node.dataset.cell = String(index);
         node.style.left = `${spot[0]}%`;
         node.style.top = `${spot[1]}%`;
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', index === 8 ? '中央' : cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || (!land && !mine);
         ring.append(node);
@@ -113,6 +116,7 @@ export function mount(root: HTMLElement): void {
         if (human()) playSound('click');
         const entered = index === 8;
         board = applyMu(board, picked, index);
+        landAt = index;
         if (festival && entered) board = muPush(board, seat);
         picked = null;
         const again = festival && entered && muMoves(board, seat).length > 0;

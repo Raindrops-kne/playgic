@@ -214,8 +214,11 @@ function paintSound(button: HTMLButtonElement): void {
 }
 
 function paintTempo(tempo: Tempo): void {
+  document.documentElement.dataset.tempo = tempo;
   for (const item of document.querySelectorAll<HTMLButtonElement>('[data-set-tempo]')) {
-    item.classList.toggle('is-on', item.dataset.setTempo === tempo);
+    const on = item.dataset.setTempo === tempo;
+    item.classList.toggle('is-on', on);
+    item.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 }
 

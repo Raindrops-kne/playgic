@@ -143,7 +143,7 @@ export function mount(root: HTMLElement): void {
         return;
       }
       combo = 0;
-      await sleep(520);
+      await sleep(820);
       if (!alive()) return;
       face[first] = false;
       face[second] = false;
@@ -189,7 +189,7 @@ export function mount(root: HTMLElement): void {
           remember(first);
           picks = [first];
           paint();
-          await sleep(280);
+          await sleep(640);
           if (!alive()) return;
           const rest = closed();
           const second = mate ?? rest[Math.floor(Math.random() * rest.length)];

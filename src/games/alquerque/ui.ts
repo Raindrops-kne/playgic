@@ -29,6 +29,7 @@ export function mount(root: HTMLElement): void {
     let board = alquerqueStart();
     let seat: 1 | 2 = 1;
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
@@ -38,6 +39,8 @@ export function mount(root: HTMLElement): void {
     const moves = () => (done ? [] : alqMoves(board, seat, true));
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       status.textContent = done
         ? '終局'
@@ -48,7 +51,7 @@ export function mount(root: HTMLElement): void {
         const lands = picked === null ? [] : legal.filter((move) => move.from === picked).map((move) => move.path[0]!);
         const mine = cell === seat && legal.some((move) => move.from === index);
         const node = button('', `sq${lands.includes(index) || mine ? ' legal' : ''}`, () => choose(index));
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || (!lands.includes(index) && !mine);
         grid.append(node);
@@ -78,6 +81,7 @@ export function mount(root: HTMLElement): void {
 
     const playMove = (move: AlqMove) => {
       board = applyAlq(board, move);
+      landAt = move.path.at(-1) ?? move.from;
       if (festival && move.taken.length) board = alqBloom(board, seat);
       picked = null;
       const foe = seat === 1 ? 2 : 1;

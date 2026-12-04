@@ -8,7 +8,8 @@
 
 - `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`ダーク`（または `ライト`）、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、56件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。該当 0 件のときだけ「該当するゲームはまだありません。」`<title>` は `Playgic`。meta description は `src/data/site.ts` の `SITE_DESCRIPTION`。canonical と `og:url` は `https://playgic.pages.dev/`。OGP は `og:title`、`og:description`、`og:type`、`og:locale`、`og:url` と Twitter card。JSON-LD は `WebSite`。
 - `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` をチップと数字バッジに写す。手番は「あなた」「AI」「先手」「後手」などの名前。幅が足りないときは「変則」「自動」と後ろの補助チップから隠し、文言は1文字に縮めない）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。単一の盤はフェルトの左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。幅 640px 以下でも上段 48px・下段 64px（マッチングナンバーズは 96px）を保つ。上段のゲーム名には `min-width: 0` を付け、省略記号では切らない。幅 640px 以下はタイトルを少し小さくし、上段右のボタン間隔と寸法を詰める。入りきらない状態チップは、補助表示から順に丸ごと隠す。幅 640px 以下の上段アイコンは 22px、480px 以下は 18px。幅 400px 以下は `barTitle` があるゲームで短い名前を出す（シップ・キャプテン・クルーは「シップ船長」）。分数は `n/m` のまま残す。右端のボタンまで1行に収める。下段ボタンは縮小してその高さに収める。下段のボタンは盤面用の `.c4` の幅やグリッドを継がず、文字は省略記号で切らない。ヤッツィーのサイコロ5個は1行、マッチングナンバーズの9列は左右に余白を残して枠内中央に置く。トップのカテゴリタブは、1040px 以下ではラベルを折らずに折り返す。はみ出す盤面はフェルトの中央を基準に縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
-- `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。フッターには Bodic（`https://diet-tools.pages.dev`）と Knowgic（`https://knowgic.pages.dev`）もある。
+- `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。
+- `/sister-links` … 姉妹リンク。Knowgic（`https://knowgic.pages.dev`、出典つきの豆知識図鑑）、Bodic（`https://diet-tools.pages.dev`、登録不要のカラダ計算機）、Playgic（`https://playgic.pages.dev`、ブラウザで遊ぶ世界のゲーム）を一覧にする。いま開いているサイトは「このサイト」と書き、外へのリンクは出さない。通常画面のフッター末尾に「姉妹リンク」のテキストリンクが1つある。`/games/[slug]` はサイトヘッダーとフッターを出さない。
 
 広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
 
@@ -81,7 +82,7 @@
 
 - キーは `playgic_stats`（接頭辞 `playgic_` + `stats`）。値は slug ごとの `{ plays, wins, best, time }`。`time` が無い記録は `null`。15パズルは手数とタイム、ピラミッドは枚数と全消しタイムの両方を書く。
 - `playgic_sound` は `on` または `off`。未保存のときは効果音を鳴らす。切替はプレイ画面のスピーカーアイコン。
-- `playgic_tempo` は `normal` または `fast`。未保存は `normal`。全プレイ画面の「普 / 速」が書く。`normal` の思考・狙い・反映後の待ちは 780 + 500 + 700 ミリ秒、`fast` は 360 + 240 + 340 ミリ秒。`fast` のとき、ゲーム内の `sleep` は約0.55倍。ひとことは出さない。`prefers-reduced-motion: reduce` のときは待ちを 0 にする。
+- `playgic_tempo` は `normal` または `fast`。未保存は `normal`。全プレイ画面の上段「普 / 速」（`aria-pressed` 付き）が書く。`html[data-tempo]` は `normal` または `fast`。`normal` の思考・狙い・反映後の待ちは 780 + 500 + 700 ミリ秒、`fast` は 360 + 240 + 340 ミリ秒。`fast` のとき `sleep` と `paced` は約0.55倍で、CSS の `--pace` も 0.55。着手の着地は `.is-land`。マンカラのまきは通常で 1 ポケット 460 ミリ秒（飛ばす 380）。反射神経の待ちと計測はテンポで縮めない。ひとことは出さない。`prefers-reduced-motion: reduce` のときは待ちを 0 にし、動きのアニメーションを止める。
 - `playgic_theme` は `light` または `dark`。未保存は `light`。トップの「ダーク / ライト」と、プレイ画面の月または太陽のボタンが書く。`html` の `data-theme` に反映する。
 - `playgic_ruleset` は `classic` または `variant`。未保存は `classic`。収録56本はすべて `GameMeta.variant` を持ち、「定 / 変」がこの値を書いて対局をやり直す。
 - 読み書きは `src/games/shared/stats.ts`。更新時に `playgic-stats` を発火し、ヘッダーのモーダルとカードが追従する。
@@ -131,6 +132,7 @@
 - パッケージ名 `playgic`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
 - 公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` の `site` は `PUBLIC_SITE_URL` が無いときこの値。ビルドは `@astrojs/sitemap` で `sitemap-index.xml` を出す。
 - `src/layouts/BaseLayout.astro` の `<head>` に `google-site-verification` があり、content は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。全ページに出る。
+- 同じレイアウトの `<head>` 末尾に Cloudflare Web Analytics の beacon が1つある。Astro に加工させない `type="module"` の script で `https://static.cloudflareinsights.com/beacon.min.js` を読む。トークンは `data-cf-beacon` にあり、文書には書かない。全ページがこのレイアウトを使う。Cookie は使わない。Service Worker は別オリジンのリクエストを扱わない。
 - `public/sw.js` のキャッシュ名は `playgic-static-v2`。HTML・JS・CSS は `cache: 'no-store'` のネットワーク優先で、失敗したときだけ Cache Storage に戻る。`install` で `skipWaiting`、`activate` で現行以外のキャッシュを削除して `clients.claim` する。登録は本番ビルドだけ、`updateViaCache: 'none'`。既に制御中のページは、新しいワーカーが制御を取ったあと 1 回だけ再読み込みする。開発サーバーは登録せず、既存のワーカーを解除して Cache Storage だけを消す。`localStorage` は触らない。
 - `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。
 - `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
@@ -138,7 +140,14 @@
 
 ## 7. 転用可能な部品・機能カタログ（Reusable Modules）
 
-2026-12-04 時点。使い方の手順は `docs/template-catalog.md`。
+2026-12-04 時点。使い方の手順は `docs/template-catalog.md`。3サイト共通の骨組みは `gic-kit`（`package.json` の `file:../gic-kit`）にある。
+
+### 姉妹サイト共通キット
+
+- **部品名・機能概要**: 文書ヘッド、スキップリンク、ヘッダー枠、メイン、フッター、ダイアログ要素、姉妹リンク一覧。端末保存、レンジ同期、クリップボード、文書タイトル、WebSite の JSON-LD、Service Worker 登録、ホーム画面追加の判定。
+- **関連ファイル一式**: `../gic-kit`、`src/layouts/BaseLayout.astro`、`src/pages/sister-links.astro`、`src/utils/addons/storage.ts`、`src/components/addons/SliderField.astro`、`src/games/shared/shell.ts`、`src/styles/global.css`、`astro.config.mjs`
+- **移植時の差し替えポイント**: 依存は `gic-kit`。`src/styles/global.css` の `@source "../../../gic-kit"`。`astro.config.mjs` は `resolve.preserveSymlinks` と `server.fs.allow` に `..`。姉妹一覧は `SISTER_SITES`（Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）。フッターの導線は `SISTER_FOOTER_LINK`（`/sister-links`、ラベル「姉妹リンク」）。見た目は `preset="playgic"` または `style`。保存接頭辞は `playgic_`。Service Worker は `bindServiceWorker(production, 'playgic')`。テーマの先行スクリプトのキーは `playgic_theme`。
+- **汎用度**: `[軽微な設定変更で可]`
 
 ### サイト設定
 
@@ -149,9 +158,9 @@
 
 ### 共通レイアウト
 
-- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、スリムヘッダー、戦績モーダル、フッター。本番だけ Service Worker を登録し、HTML・JS・CSS はネットワーク優先。開発時はワーカーを解除し、Cache Storage だけを消す。`localStorage` は消さない。
-- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
-- **移植時の差し替えポイント**: `site.ts`、フッターの姉妹サイト URL、ヘッダーのリンク文言、`google-site-verification` の content。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。
+- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、Cloudflare Web Analytics の beacon（`<head>` 末尾に1つ）、スリムヘッダー、戦績モーダル、フッター。本番だけ Service Worker を登録し、HTML・JS・CSS はネットワーク優先。開発時はワーカーを解除し、Cache Storage だけを消す。`localStorage` は消さない。
+- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`../gic-kit/components/DocumentHead.astro`、`../gic-kit/components/SiteHeader.astro`、`../gic-kit/components/SiteMain.astro`、`../gic-kit/components/SiteFooter.astro`、`../gic-kit/components/SkipLink.astro`、`../gic-kit/components/ModalDialog.astro`、`../gic-kit/src/service-worker.ts`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
+- **移植時の差し替えポイント**: `site.ts`、フッターの「姉妹リンク」（`/sister-links`。掲載は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）、ヘッダーのリンク文言、`google-site-verification` の content。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。Service Worker の第2引数は `playgic`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### ゲームカタログ
@@ -200,7 +209,7 @@
 
 - **部品名・機能概要**: AI の手番を、思考、対象のハイライト、反映の順に進める。ひとことと吹き出しは出さない。テンポは `normal` と `fast`。
 - **関連ファイル一式**: `src/games/shared/ai-turn.ts`、`src/games/shared/ai-turn.test.ts`、`src/components/game-ui/cabinet.ts`
-- **移植時の差し替えポイント**: `playAiBeat` の `aim`、`act`、`tone`、`sound`。`line` は受け取るが表示しない。保存名 `tempo`、値 `normal` / `fast`。接頭辞は `playgic_`。`normal` は 780 + 500 + 700 ミリ秒、`fast` は 360 + 240 + 340 ミリ秒。`act` の中から `playAiBeat` を待たない。
+- **移植時の差し替えポイント**: `playAiBeat` の `aim`、`act`、`tone`、`sound`。`line` は受け取るが表示しない。保存名 `tempo`、値 `normal` / `fast`。接頭辞は `playgic_`。`normal` は 780 + 500 + 700 ミリ秒、`fast` は 360 + 240 + 340 ミリ秒。`html[data-tempo]` と CSS 変数 `--pace`（`fast` は 0.55）。`act` のあと、狙い先が盤全体でなければ `.is-land` を付ける。`act` の中から `playAiBeat` を待たない。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### ライトとダーク
@@ -221,7 +230,7 @@
 
 - **部品名・機能概要**: 高得点や連鎖に短い光、ジャンプや消灯に波紋、得点に数値ポップ、獲得に火花を足す。ひとことは出さない。
 - **関連ファイル一式**: `src/components/game-ui/fx.ts`、`src/styles/global.css`
-- **移植時の差し替えポイント**: `flash`、`ripple`、`popScore`、`spark`。クラスは `fx-flash`、`fx-ripple`、`fx-pop`、`fx-spark`。`prefers-reduced-motion: reduce` ではポップと火花の動きを止める。音は出す。
+- **移植時の差し替えポイント**: `flash`、`ripple`、`popScore`、`spark`。クラスは `fx-flash`、`fx-ripple`、`fx-pop`、`fx-spark`。長さは `--pace` に従う。`prefers-reduced-motion: reduce` ではポップと火花の動きを止める。音は出す。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### 個数の石・チップ
@@ -262,7 +271,7 @@
 ### 端末保存とバックアップ
 
 - **部品名・機能概要**: 接頭辞つき `localStorage` の読み書きと、JSON 一括エクスポート・インポート。
-- **関連ファイル一式**: `src/utils/addons/storage.ts`、`src/utils/__tests__/storage.test.ts`
+- **関連ファイル一式**: `src/utils/addons/storage.ts`、`../gic-kit/src/storage.ts`、`src/utils/__tests__/storage.test.ts`
 - **移植時の差し替えポイント**: 接頭辞。現在値は `playgic_`。キーの後半は `[a-z0-9_]+`。
 - **汎用度**: `[軽微な設定変更で可]`
 
@@ -333,5 +342,5 @@
 
 - **部品名・機能概要**: プライバシーポリシー、免責事項、お問い合わせ。戦績はブラウザ内だけ、という案内を含む。
 - **関連ファイル一式**: `src/pages/privacy.astro`、`src/pages/disclaimer.astro`、`src/pages/contact.astro`
-- **移植時の差し替えポイント**: 連絡手段、解析を入れた事実、広告を有効にした事実。サイト名と接頭辞は `site.ts` を参照する。改定日は 2026年12月3日。
+- **移植時の差し替えポイント**: 連絡手段、解析を入れた事実、広告を有効にした事実。サイト名と接頭辞は `site.ts` を参照する。プライバシーの改定日は 2026年12月4日。アクセス解析は Cloudflare Web Analytics（Cookie なし。戦績と設定は送らない）。
 - **汎用度**: `[軽微な設定変更で可]`

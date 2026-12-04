@@ -322,13 +322,13 @@ export function mount(root: HTMLElement): void {
       phase = 'spin';
       tumbling = true;
       paint();
-      await sleep(600);
+      await sleep(760);
       if (!alive()) return;
       phase = 'settle';
       tumbling = false;
       paint();
       diceRow.querySelectorAll('.die:not(.held):not(.pending)').forEach((die) => die.classList.add('is-land'));
-      if (readPause) await sleep(600);
+      if (readPause) await sleep(760);
     }
 
     async function showLocks(nextHolds: boolean[]): Promise<void> {
@@ -336,7 +336,7 @@ export function mount(root: HTMLElement): void {
       phase = 'lock';
       tumbling = false;
       paint();
-      await sleep(450);
+      await sleep(560);
     }
 
     async function rollHuman(): Promise<void> {

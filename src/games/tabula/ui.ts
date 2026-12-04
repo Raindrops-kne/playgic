@@ -3,7 +3,7 @@ import { playAiBeat } from '../shared/ai-turn';
 import { renderDice } from '../shared/dice';
 import { onRuleset, readRuleset } from '../shared/ruleset';
 import {
-  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, type PlayMode,
+  button, currentMode, el, hideResult, onMode, refreshRecord, saveResult, seatName, session, showResult, sleep, type PlayMode,
 } from '../shared/shell';
 import { chipTray, countBadge, seedBed } from '../shared/pile';
 import { applyTabula, scoreTabula, tabulaDice, tabulaDone, tabulaLines, tabulaMoves, tabulaStart, type TabulaMove, type TabulaState } from './logic';
@@ -140,10 +140,14 @@ export function mount(root: HTMLElement): void {
       });
     };
 
-    const throwDice = () => {
+    const throwDice = async () => {
       dice = tabulaDice(Math.random, copies);
       paint();
       diceRow.querySelectorAll('.die').forEach((die) => die.classList.add('is-rolling'));
+      if (!human()) {
+        await sleep(680);
+        if (!alive() || done) return;
+      }
       if (!options().length) {
         dice = [];
         seat = seat === 0 ? 1 : 0;

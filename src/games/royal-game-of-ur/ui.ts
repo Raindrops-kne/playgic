@@ -55,6 +55,7 @@ export function mount(root: HTMLElement): void {
     let seat: 0 | 1 = 0;
     let roll: number | null = null;
     let coins = [0, 0, 0, 0];
+    let landPath = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 0;
     const status = el('p', 'status-line');
@@ -87,6 +88,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landPath;
+      landPath = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       const off = [0, 1].map((side) => state.pieces[side as 0 | 1].filter((pos) => pos === 14).length);
       status.textContent = done
@@ -119,7 +122,7 @@ export function mount(root: HTMLElement): void {
           if (move) void act(move);
         });
         if (UR_ROSETTE.has(path)) node.append(rosette());
-        if (who) node.append(pieceVisual(who.seat === 0 ? 'dark' : 'light'));
+        if (who) node.append(pieceVisual(who.seat === 0 ? 'dark' : 'light', { motion: path === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', who ? (who.seat === 0 ? '先手の駒' : '後手の駒') : 'マス');
         node.disabled = !move || !human();
         grid.append(node);
@@ -151,6 +154,7 @@ export function mount(root: HTMLElement): void {
       if (human()) playSound('click');
       const applied = applyUr(state, seat, move, variant);
       state = applied.state;
+      landPath = move.to;
       if (urFinished(state, seat)) {
         end(seat);
         return;

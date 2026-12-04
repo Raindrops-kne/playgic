@@ -236,7 +236,7 @@ export function mount(root: HTMLElement): void {
           if (pairs > 0) note(false);
           paint();
           const marked = arriving;
-          void sleep(360).then(() => {
+          void sleep(520).then(() => {
             if (arriving === marked) arriving = new Set();
           });
           endStuck();
@@ -302,7 +302,7 @@ export function mount(root: HTMLElement): void {
         playSound('place');
         announce('その2つは消えません');
         paint();
-        void sleep(340).then(() => {
+        void sleep(480).then(() => {
           if (token !== motion || !alive()) return;
           shake = new Set();
           paint();
@@ -324,7 +324,7 @@ export function mount(root: HTMLElement): void {
       lastClear = now;
       const token = ++motion;
       paint();
-      void sleep(280).then(() => {
+      void sleep(520).then(() => {
         if (token !== motion || !alive()) return;
         for (const at of clearedAt) values[at] = null;
         clearing = new Set();

@@ -20,8 +20,8 @@ import { countBadge } from '../shared/pile';
 import { aiPit, initialMancala, legalPits, sow, STORE, type Mancala } from './logic';
 
 const GEMS = ['amber', 'jade', 'lapis', 'ruby', 'amethyst'] as const;
-const STEP = 300;
-const SKIP = 240;
+const STEP = 460;
+const SKIP = 380;
 const SPOTS: Array<[number, number]> = [
   [50, 70],
   [32, 60],
@@ -159,7 +159,7 @@ export function mount(root: HTMLElement): void {
       pits[index] = 0;
       let prev = index;
       paint(pits, { hot: index });
-      await sleep(160);
+      await sleep(340);
       for (const cursor of result.path) {
         if (!alive()) return;
         const skip = skippedStore(prev, turn);
@@ -180,7 +180,7 @@ export function mount(root: HTMLElement): void {
         const land = result.path[result.path.length - 1] ?? index;
         paint(pits, { capture: [land, 12 - land] });
         spark(board.querySelector('.is-capture'));
-        await sleep(320);
+        await sleep(560);
         if (!alive()) return;
       }
       state = result.state;

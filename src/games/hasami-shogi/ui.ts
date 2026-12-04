@@ -30,6 +30,7 @@ export function mount(root: HTMLElement): void {
     let seat: 1 | 2 = 1;
     let caught = [0, 0];
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
@@ -37,6 +38,8 @@ export function mount(root: HTMLElement): void {
     root.replaceChildren(status, grid);
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       status.textContent = done ? '終局' : `${names[seat - 1]}の番　捕獲 ${caught[0]}-${caught[1]}${convert ? '　変則' : ''}`;
       const slides = picked === null || done ? [] : hasamiSlides(board, picked);
@@ -44,7 +47,7 @@ export function mount(root: HTMLElement): void {
       board.forEach((cell, index) => {
         const mine = cell === seat && hasamiSlides(board, index).length > 0;
         const node = button('', `sq${slides.includes(index) || mine ? ' legal' : ''}`, () => choose(index));
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || (!slides.includes(index) && !mine);
         grid.append(node);
@@ -64,6 +67,7 @@ export function mount(root: HTMLElement): void {
         const applied = applyHasami(board, picked, index, convert);
         board = applied.board;
         caught[seat - 1] = (caught[seat - 1] ?? 0) + applied.taken.length;
+        landAt = index;
         const own = board.filter((cell) => cell === seat).length;
         const foeCount = board.filter((cell) => cell === (seat === 1 ? 2 : 1)).length;
         picked = null;

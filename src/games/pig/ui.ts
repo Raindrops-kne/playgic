@@ -92,7 +92,7 @@ export function mount(root: HTMLElement): void {
         turn = 0;
         announce(`${seatName(mode, seat)}は1。ターンの点は0になります`);
         paint();
-        await sleep(450);
+        await sleep(640);
         if (!alive()) return;
         seat = seat === 0 ? 1 : 0;
         shown = false;

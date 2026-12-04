@@ -65,6 +65,7 @@ export function mount(root: HTMLElement): void {
     let board = surakartaStart();
     let seat: 1 | 2 = 1;
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === 1;
     const status = el('p', 'status-line');
@@ -77,6 +78,8 @@ export function mount(root: HTMLElement): void {
     const targets = (from: number) => [...stepsFrom(from), ...suraCapture(board, from, seat)];
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       const counts = [1, 2].map((side) => board.filter((cell) => cell === side).length);
       status.textContent = done ? '終局' : `${names[seat - 1]}の番　${counts[0]}-${counts[1]}${festival ? '　変則' : ''}`;
@@ -85,7 +88,7 @@ export function mount(root: HTMLElement): void {
       board.forEach((cell, index) => {
         const mine = cell === seat;
         const node = button('', `sq${legal.includes(index) || (mine && (stepsFrom(index).length || suraCapture(board, index, seat).length)) ? ' legal' : ''}`, () => choose(index));
-        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light'));
+        if (cell === 1 || cell === 2) node.append(pieceVisual(cell === 1 ? 'dark' : 'light', { motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 1 ? '先手' : cell === 2 ? '後手' : '空き');
         node.disabled = done || !human() || (!legal.includes(index) && !mine);
         grid.append(node);
@@ -105,6 +108,7 @@ export function mount(root: HTMLElement): void {
         const capturing = (board[index] ?? 0) !== 0 && board[index] !== seat;
         const mover = seat;
         board = applySura(board, picked, index);
+        landAt = index;
         if (festival && capturing) {
           for (const extra of suraBurst(board, index, mover)) board[extra] = 0;
         }

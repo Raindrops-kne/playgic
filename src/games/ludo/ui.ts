@@ -153,7 +153,7 @@ export function mount(root: HTMLElement): void {
         view = state.tokens.map((row) => row.slice());
         view[player]![tokenIndex] = pos;
         paint();
-        await sleep(70);
+        await sleep(320);
         if (!alive()) return;
       }
     };
@@ -196,7 +196,7 @@ export function mount(root: HTMLElement): void {
         view = state.tokens.map((row) => row.slice());
         legal = [];
         paint();
-        await sleep(160);
+        await sleep(420);
       }
       if (!alive() || state.winner === null) return;
       const winner = LUDO_META[state.winner];

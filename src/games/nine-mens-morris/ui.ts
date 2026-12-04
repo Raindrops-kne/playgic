@@ -44,6 +44,7 @@ export function mount(root: HTMLElement): void {
     const festival = readRuleset() === 'variant';
     let state: Morris = initialMorris(true, festival);
     let selected: number | null = null;
+    let landIndex = -1;
     const alive = () => life.alive(token);
     const human = (player: number) => mode === 'local' || player === 1;
     const status = el('p', 'status-line');
@@ -55,6 +56,8 @@ export function mount(root: HTMLElement): void {
 
     const paint = () => {
       if (!alive()) return;
+      const arrived = landIndex;
+      landIndex = -1;
       const names = [seatName(mode, 0), seatName(mode, 1)];
       const phase = state.phase === 'remove' ? (state.surge ? '駒を2つ除ける' : '駒を1つ除ける') : state.phase === 'place' ? '駒を置く' : '駒を動かす';
       status.textContent = state.winner
@@ -105,6 +108,7 @@ export function mount(root: HTMLElement): void {
         dot.setAttribute('r', piece ? '3.3' : '2.1');
         dot.setAttribute('fill', piece === 1 ? '#1c1917' : piece === 2 ? '#9a3412' : targets.has(index) ? '#f3e6c4' : '#fff');
         dot.dataset.index = String(index);
+        if (index === arrived) dot.classList.add('is-land');
         dot.setAttribute('stroke', index === selected ? '#a16207' : '#1c1917');
         dot.setAttribute('stroke-width', targets.has(index) || index === selected ? '1.6' : '1');
         if (targets.has(index) || (state.phase === 'move' && piece === state.turn && human(state.turn))) {
@@ -143,6 +147,7 @@ export function mount(root: HTMLElement): void {
       selected = null;
       const formed = state.phase !== 'remove' && next.phase === 'remove';
       state = next;
+      landIndex = index;
       if (formed) announce('3つ並んだので、相手の駒を除けます');
       paint();
       if (state.winner) {
@@ -164,6 +169,7 @@ export function mount(root: HTMLElement): void {
           tone: next.phase === 'remove' ? 'good' : 'calm',
           act: () => {
             state = next;
+            landIndex = action.index;
             paint();
           },
         });

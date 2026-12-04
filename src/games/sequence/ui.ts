@@ -1,7 +1,7 @@
 import { pieceVisual } from '../../components/game-ui/PieceVisual';
 import { playSound } from '../../components/game-ui/SoundManager';
 import { flash } from '../../components/game-ui/fx';
-import { el, hideResult, refreshRecord, saveResult, session, showResult, sleep } from '../shared/shell';
+import { el, hideResult, paced, refreshRecord, saveResult, session, showResult, sleep } from '../shared/shell';
 import { onRuleset, readRuleset } from '../shared/ruleset';
 import { nextSequence } from './logic';
 
@@ -57,12 +57,12 @@ export function mount(root: HTMLElement): void {
       sequence = nextSequence(sequence, Math.random, reverse ? 2 : 1);
       paint();
       for (const cell of sequence) {
-        await sleep(220);
+        await sleep(380);
         if (!alive()) return;
         lit = cell;
         playSound('click');
         paint();
-        await sleep(420);
+        await sleep(720);
         if (!alive()) return;
         lit = -1;
         paint();
@@ -90,7 +90,7 @@ export function mount(root: HTMLElement): void {
         if (!alive() || phase !== 'play') return;
         lit = -1;
         paint();
-      }, 120);
+      }, paced(420));
       if (progress >= sequence.length) void show();
     };
 

@@ -168,7 +168,7 @@ export function mount(root: HTMLElement): void {
       if (special()) return;
       paint();
       while (rollsLeft > 0 && alive()) {
-        await sleep(360);
+        await sleep(680);
         holds = aiGeneralaHolds(dice);
         if (holds.every(Boolean)) break;
         dice = dice.map((value, index) => (holds[index] ? value : rollFace()));
@@ -178,7 +178,7 @@ export function mount(root: HTMLElement): void {
         paint();
       }
       if (!alive()) return;
-      await sleep(200);
+      await sleep(480);
       assign(aiGeneralaCategory(dice, sheets[seat], used));
     }
 

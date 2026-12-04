@@ -1,7 +1,7 @@
 import { cardButton } from '../../components/game-ui/PlayingCard';
 import { playSound } from '../../components/game-ui/SoundManager';
 import { countBadge } from '../shared/pile';
-import { button, el, hideResult, refreshRecord, saveResult, session, showResult } from '../shared/shell';
+import { button, el, hideResult, paced, refreshRecord, saveResult, session, showResult } from '../shared/shell';
 import { onRuleset, readRuleset } from '../shared/ruleset';
 import type { Card } from '../shared/cards';
 import { clockNeighbor, clockStep, dealClock } from './logic';
@@ -94,7 +94,7 @@ export function mount(root: HTMLElement): void {
         return;
       }
       paint();
-      if (auto) pending = window.setTimeout(step, 280);
+      if (auto) pending = window.setTimeout(step, paced(780));
     };
 
     paint();

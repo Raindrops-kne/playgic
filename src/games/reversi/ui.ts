@@ -115,7 +115,7 @@ export function mount(root: HTMLElement): void {
         over = true;
       }
       paint();
-      await sleep(160);
+      await sleep(720);
       flash = new Set();
       if (!alive()) return;
       paint();

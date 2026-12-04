@@ -1,0 +1,9 @@
+---
+import SisterLinksList from 'gic-kit/components/SisterLinksList.astro';
+import { SISTER_LINKS_DESCRIPTION } from 'gic-kit/sisters';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="姉妹リンク" description={SISTER_LINKS_DESCRIPTION}>
+  <SisterLinksList here="playgic" preset="playgic" />
+</BaseLayout>

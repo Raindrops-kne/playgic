@@ -30,6 +30,7 @@ export function mount(root: HTMLElement): void {
     let board = hnefataflStart();
     let seat: 1 | 2 = 1;
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const human = () => mode === 'local' || seat === humanSide;
     const status = el('p', 'status-line');
@@ -50,6 +51,8 @@ export function mount(root: HTMLElement): void {
     };
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       status.textContent = done ? '終局' : `${seat === 1 ? '包囲' : '護衛'}の番${pulse ? '　変則' : ''}`;
       const moves = done ? [] : hMoves(board, seat);
       grid.replaceChildren();
@@ -58,7 +61,7 @@ export function mount(root: HTMLElement): void {
         const mine = (cell === 1 && seat === 1) || ((cell === 2 || cell === 3) && seat === 2);
         const node = button('', `sq${cell === 3 ? ' is-on' : ''}${H_CORNERS.has(index) || index === H_THRONE ? ' is-rosette' : ''}${targets.includes(index) || (mine && moves.some((move) => move.from === index)) ? ' legal' : ''}`, () => choose(index));
         const tone: PieceTone | null = cell === 3 ? 'gold' : cell === 2 ? 'light' : cell === 1 ? 'dark' : null;
-        if (tone) node.append(pieceVisual(tone, { glow: cell === 3 }));
+        if (tone) node.append(pieceVisual(tone, { glow: cell === 3, motion: index === arrived ? 'land' : undefined }));
         node.setAttribute('aria-label', cell === 3 ? '王' : cell === 2 ? '護衛' : cell === 1 ? '包囲' : '空き');
         node.disabled = done || !human() || (!targets.includes(index) && !(mine && moves.some((move) => move.from === index)));
         grid.append(node);
@@ -76,6 +79,7 @@ export function mount(root: HTMLElement): void {
         if (human()) playSound('click');
         const applied = applyHnef(board, picked, index, false, pulse);
         board = applied.board;
+        landAt = index;
         picked = null;
         if (applied.winner) {
           finish(applied.winner);

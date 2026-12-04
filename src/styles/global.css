@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../gic-kit";
 
 @theme {
   --font-sans: "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
@@ -12,8 +13,13 @@
 }
 
 html {
+  --pace: 1;
   color-scheme: light;
   scroll-behavior: smooth;
+}
+
+html[data-tempo="fast"] {
+  --pace: 0.55;
 }
 
 body {
@@ -346,11 +352,11 @@ button {
 }
 
 .die.is-rolling {
-  animation: die-tumble 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: die-tumble calc(0.68s * var(--pace)) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .die.is-land {
-  animation: die-land 0.34s cubic-bezier(0.2, 1.2, 0.3, 1);
+  animation: die-land calc(0.5s * var(--pace)) cubic-bezier(0.2, 1.2, 0.3, 1);
 }
 
 .die-keep {
@@ -1478,7 +1484,7 @@ body.play-page > main {
   z-index: 2;
   outline: 3px solid #fde68a;
   outline-offset: 1px;
-  animation: aim-pulse 0.45s ease;
+  animation: aim-pulse calc(0.9s * var(--pace)) ease infinite;
 }
 
 .play-page .sheet-grid {
@@ -1613,12 +1619,22 @@ body.play-page > main {
 }
 
 .piece.is-flip {
-  animation: disc-flip 0.42s ease;
+  animation: disc-flip calc(0.72s * var(--pace)) ease;
 }
 
 .piece.is-land,
-.c4 .piece.is-drop {
-  animation: disc-land 0.32s cubic-bezier(0.2, 0.85, 0.3, 1.2);
+.c4 .piece.is-drop,
+.hanoi-disk.is-land {
+  animation: disc-land calc(0.64s * var(--pace)) cubic-bezier(0.2, 0.85, 0.3, 1.2);
+}
+
+.play-page .sq.is-land,
+.play-page button.is-land:not(.die),
+.play-page svg .is-land,
+.play-page .playing-card.is-land {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cell-arrive calc(0.62s * var(--pace)) cubic-bezier(0.2, 0.9, 0.3, 1.12);
 }
 
 .piece-c4a,
@@ -1643,7 +1659,7 @@ body.play-page > main {
   width: clamp(3.1rem, 11vh, 5.4rem);
   aspect-ratio: 5 / 7;
   perspective: 700px;
-  transition: transform 0.2s ease;
+  transition: transform calc(0.32s * var(--pace)) ease;
 }
 
 .playing-card.is-selected {
@@ -1777,7 +1793,7 @@ body.play-page > main {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.45s ease;
+  transition: transform calc(0.62s * var(--pace)) ease;
 }
 
 .playing-card.is-down .playing-card-inner {
@@ -2245,9 +2261,14 @@ button.hanoi-peg.is-on {
 }
 
 @keyframes disc-land {
-  0% { transform: translateY(-46%) scale(0.86, 1.08); }
-  70% { transform: translateY(6%) scale(1.06, 0.9); }
+  0% { transform: translateY(-70%) scale(0.82, 1.12); }
+  62% { transform: translateY(8%) scale(1.08, 0.88); }
   100% { transform: none; }
+}
+
+@keyframes cell-arrive {
+  0% { transform: scale(0.72); filter: brightness(1.45); }
+  100% { transform: none; filter: none; }
 }
 
 @keyframes gem-drop {
@@ -2365,7 +2386,7 @@ button.hanoi-peg.is-on {
 }
 
 .yz .die.is-rolling {
-  animation: yz-tumble 0.6s linear;
+  animation: yz-tumble calc(0.72s * var(--pace)) linear;
 }
 
 .yz .die.is-rolling .die-svg {
@@ -2667,11 +2688,11 @@ button.hanoi-peg.is-on {
 }
 
 .play-page .mancala .is-drop .gem:last-child {
-  animation: gem-drop 0.28s cubic-bezier(0.2, 1.3, 0.36, 1);
+  animation: gem-drop calc(0.5s * var(--pace)) cubic-bezier(0.2, 1.3, 0.36, 1);
 }
 
 .play-page .mancala .store.is-skip {
-  animation: pit-skip 0.24s ease;
+  animation: pit-skip calc(0.42s * var(--pace)) ease;
 }
 
 .play-page .mancala .store.is-extra {
@@ -2832,7 +2853,7 @@ button.hanoi-peg.is-on {
   font-weight: 800;
   line-height: 1;
   text-shadow: none;
-  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  transition: transform calc(0.22s * var(--pace)) ease, background calc(0.22s * var(--pace)) ease, border-color calc(0.22s * var(--pace)) ease;
 }
 
 .num-face,
@@ -3051,15 +3072,15 @@ button.mu-spot {
 }
 
 .play-page .num.is-shake {
-  animation: num-shake 0.34s ease;
+  animation: num-shake calc(0.46s * var(--pace)) ease;
 }
 
 .play-page .num.is-clear {
-  animation: nm-clear 0.26s ease forwards;
+  animation: nm-clear calc(0.48s * var(--pace)) ease forwards;
 }
 
 .play-page .num.is-in {
-  animation: nm-in 0.32s ease;
+  animation: nm-in calc(0.48s * var(--pace)) ease;
 }
 
 .cabinet-controls .nm-actions {
@@ -3262,11 +3283,11 @@ button.mu-spot {
 .deck-4 { box-shadow: 3px 3px 0 #d6d3d1, 3px 3px 0 1px #1c1917, 6px 6px 0 #e7e5e4, 6px 6px 0 1px #1c1917, 9px 9px 0 #d6d3d1, 9px 9px 0 1px #1c1917, 12px 12px 0 #e7e5e4, 12px 12px 0 1px #1c1917; }
 
 .fx-flash {
-  animation: fx-flash 0.45s ease;
+  animation: fx-flash calc(0.62s * var(--pace)) ease;
 }
 
 .fx-ripple {
-  animation: fx-ripple 0.55s ease;
+  animation: fx-ripple calc(0.7s * var(--pace)) ease;
 }
 
 .fx-host {
@@ -3855,6 +3876,11 @@ html[data-theme="dark"] .sq.on-light {
   .piece.is-flip,
   .piece.is-land,
   .c4 .piece.is-drop,
+  .play-page .sq.is-land,
+  .play-page button.is-land,
+  .play-page svg .is-land,
+  .play-page .playing-card.is-land,
+  .hanoi-disk.is-land,
   .play-page .mancala .is-drop .gem:last-child,
   .playing-card.is-reveal:not(.is-down) .playing-card-face::after,
   .win-glow {

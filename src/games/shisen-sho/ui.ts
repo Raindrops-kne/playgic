@@ -104,7 +104,7 @@ export function mount(root: HTMLElement): void {
       busy = true;
       path = route;
       paint();
-      await sleep(280);
+      await sleep(560);
       playSound('deal');
       flash(board);
       const next = clearTiles(grid, selected, [row, col], maxTurns, festival);

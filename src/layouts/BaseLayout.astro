@@ -1,5 +1,13 @@
 ---
 import '../styles/global.css';
+import DocumentHead from 'gic-kit/components/DocumentHead.astro';
+import ModalDialog from 'gic-kit/components/ModalDialog.astro';
+import SiteFooter from 'gic-kit/components/SiteFooter.astro';
+import SiteHeader from 'gic-kit/components/SiteHeader.astro';
+import SiteMain from 'gic-kit/components/SiteMain.astro';
+import SkipLink from 'gic-kit/components/SkipLink.astro';
+import { formatDocumentTitle, websiteJsonLd } from 'gic-kit/document';
+import { SISTER_FOOTER_LINK } from 'gic-kit/sisters';
 import { SITE_DESCRIPTION, SITE_NAME, THEME_COLOR } from '../data/site';
 
 interface Props {
@@ -11,84 +19,67 @@ interface Props {
 }
 
 const { title = SITE_NAME, description = SITE_DESCRIPTION, jsonLd, ogType = 'website', play = false } = Astro.props;
-const documentTitle = title.startsWith(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+const documentTitle = formatDocumentTitle(title, SITE_NAME);
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const websiteLd = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
+const websiteLd = websiteJsonLd({
   name: SITE_NAME,
   description: SITE_DESCRIPTION,
   url: Astro.site?.href ?? canonicalURL.origin,
-}).replaceAll('<', '\\u003c');
+});
+const footerLinks = [
+  { href: '/privacy', label: 'プライバシー' },
+  { href: '/disclaimer', label: '免責事項' },
+  { href: '/contact', label: 'お問い合わせ' },
+  SISTER_FOOTER_LINK,
+];
 ---
 
 <!doctype html>
 <html lang="ja" style={`--site-theme: ${THEME_COLOR}`}>
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <meta name="google-site-verification" content="N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk" />
-    <meta name="theme-color" content={THEME_COLOR} />
-    <script is:inline>
-      try {
-        if (localStorage.getItem('playgic_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-      } catch (error) {
-        /* 保存できない端末ではライトのまま */
-      }
-    </script>
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
-    <meta name="generator" content={Astro.generator} />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonicalURL.href} />
-    <meta property="og:title" content={documentTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="ja_JP" />
-    <meta property="og:url" content={canonicalURL.href} />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content={documentTitle} />
-    <meta name="twitter:description" content={description} />
-    <title>{documentTitle}</title>
-    <script type="application/ld+json" is:inline set:html={websiteLd} />
-    {jsonLd && <script type="application/ld+json" is:inline set:html={jsonLd} />}
+    <DocumentHead
+      description={description}
+      documentTitle={documentTitle}
+      canonicalHref={canonicalURL.href}
+      themeColor={THEME_COLOR}
+      siteName={SITE_NAME}
+      ogType={ogType}
+      verification="N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk"
+      themeStorageKey="playgic_theme"
+      websiteLd={websiteLd}
+      jsonLd={jsonLd}
+    />
+    <Fragment
+      set:html={'<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "33a8e0b9532943d3bde78dc9e7022426"}\'></script><!-- End Cloudflare Web Analytics -->'}
+    />
   </head>
   <body class:list={['flex min-h-dvh flex-col bg-paper font-sans text-ink antialiased', { 'play-page': play }]}>
-    <a
-      href="#main"
+    <SkipLink
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-paper focus:px-3 focus:py-2"
+      label="本文へスキップ"
+    />
+    <SiteHeader
+      headerClass="site-header sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur"
+      innerClass="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6"
+      navClass="flex items-center gap-5"
     >
-      本文へスキップ
-    </a>
-    <header class="site-header sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
-      <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <a href="/" class="logo text-ink">Playgic</a>
-        <nav aria-label="主要" class="flex items-center gap-5">
-          <a href="/#library" class="text-sm tracking-wide text-ink">ゲーム一覧</a>
-          <button class="theme-toggle nav-btn" type="button" aria-pressed="false">ダーク</button>
-          <button id="stats-open" class="nav-btn" type="button">戦績・記録</button>
-        </nav>
-      </div>
-    </header>
-    <main id="main" class="flex-1">
+      <a slot="brand" href="/" class="logo text-ink">Playgic</a>
+      <a slot="nav" href="/#library" class="text-sm tracking-wide text-ink">ゲーム一覧</a>
+      <button slot="nav" class="theme-toggle nav-btn" type="button" aria-pressed="false">ダーク</button>
+      <button slot="nav" id="stats-open" class="nav-btn" type="button">戦績・記録</button>
+    </SiteHeader>
+    <SiteMain>
       <slot />
-    </main>
-    <footer class="site-footer mt-auto border-t border-line">
-      <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-stone sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>© {new Date().getFullYear()} {SITE_NAME}</p>
-        <nav aria-label="フッター" class="flex flex-wrap gap-x-4 gap-y-2">
-          <a href="https://diet-tools.pages.dev" class="hover:text-ink" rel="noopener">Bodic</a>
-          <a href="https://knowgic.pages.dev" class="hover:text-ink" rel="noopener">Knowgic</a>
-          <a href="/privacy" class="hover:text-ink">プライバシー</a>
-          <a href="/disclaimer" class="hover:text-ink">免責事項</a>
-          <a href="/contact" class="hover:text-ink">お問い合わせ</a>
-        </nav>
-      </div>
-    </footer>
-    <dialog id="stats-dialog" aria-labelledby="stats-heading">
+    </SiteMain>
+    <SiteFooter
+      siteName={SITE_NAME}
+      links={footerLinks}
+      footerClass="site-footer mt-auto border-t border-line"
+      innerClass="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-stone sm:flex-row sm:items-center sm:justify-between sm:px-6"
+      navClass="flex flex-wrap gap-x-4 gap-y-2"
+      linkClass="hover:text-ink"
+    />
+    <ModalDialog id="stats-dialog" labelledBy="stats-heading">
       <div class="flex items-start justify-between gap-4">
         <h2 id="stats-heading" class="font-serif text-2xl font-medium">戦績・記録</h2>
         <form method="dialog">
@@ -96,7 +87,7 @@ const websiteLd = JSON.stringify({
         </form>
       </div>
       <div id="stats-body"></div>
-    </dialog>
+    </ModalDialog>
     <script>
       import { GAMES } from '../data/games';
       import { formatRecord, statsFor } from '../games/shared/stats';
@@ -143,31 +134,9 @@ const websiteLd = JSON.stringify({
       });
     </script>
     <script>
-      if ('serviceWorker' in navigator) {
-        if (import.meta.env.PROD) {
-          let hadController = Boolean(navigator.serviceWorker.controller);
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!hadController) {
-              hadController = true;
-              return;
-            }
-            window.location.reload();
-          });
-          window.addEventListener('load', () => {
-            void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registration) => registration.update());
-          });
-        } else {
-          void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
-            const controlled = Boolean(navigator.serviceWorker.controller);
-            await Promise.all(registrations.map((registration) => registration.unregister()));
-            if ('caches' in window) {
-              const keys = await caches.keys();
-              await Promise.all(keys.map((key) => caches.delete(key)));
-            }
-            if (controlled) window.location.reload();
-          });
-        }
-      }
+      import { bindServiceWorker } from 'gic-kit/service-worker';
+
+      bindServiceWorker(import.meta.env.PROD, 'playgic');
     </script>
   </body>
 </html>

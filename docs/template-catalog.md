@@ -12,12 +12,12 @@
 
 ### レイアウト
 
-- ファイル: `src/layouts/BaseLayout.astro`、`src/styles/global.css`
-- OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、`google-site-verification`、共通ヘッダーとフッター。
+- ファイル: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`../gic-kit`
+- OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、`google-site-verification`、共通ヘッダーとフッター。フッター末尾の「姉妹リンク」は `/sister-links` だけを開く。一覧の URL は `gic-kit` の `SISTER_SITES`。現在値は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`。一覧の見た目は `preset="playgic"`。別の配色は `style` でクラスを渡す。`src/styles/global.css` は `@source "../../../gic-kit"` を読む。
 - 確認用メタタグの content はサイトごとに差し替える。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。
 - `/games/[slug]` の VideoGame JSON-LD の `url` は、同じページの canonical（`Astro.url.pathname` と `site`）と一致させる。ディレクトリ出力では末尾スラッシュ付き。
 - Service Worker は本番ビルドのときだけ `/sw.js` を `updateViaCache: 'none'` で登録する。HTML・JS・CSS はネットワーク優先。開発サーバーは登録せず、既存ワーカーの解除と Cache Storage の削除だけを行う。`localStorage` は消さない。
-- ゲームページは `BaseLayout` に `play` を渡す。サイトヘッダーとフッターは出さず、48px / 残り / 64px の木枠と緑のフェルトになる（マッチングナンバーズの下段だけ 96px。幅 640px 以下の下段はボタンが収まる高さ）。単一の盤はフェルト中央。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。操作は `.row-actions`、状況は `.status-line`（上段はチップ。手番は名前。幅 640px 以下も文言は1文字に縮めず、補助チップから隠す。ゲーム名は省略記号で切らず、幅 400px 以下は任意の `barTitle`）。対戦とブラックジャックは SVG アバター。テンポ（保存名 `tempo`、`normal` / `fast`、未保存は `normal`）は全プレイ画面。テーマは `theme`（`light` / `dark`）。ルールセットは `ruleset`（`classic` / `variant`）。切替は `GameMeta.variant` があるゲームだけ出て、ガイドのルールタブに変則の文を出す。変則は盤の拡大や失敗回数ではなく、連鎖・倍率・余波を足す。差分の文は `src/data/games.ts`、処理は各 `src/games/<slug>/logic.ts`。収録56本はすべてこの切替を読む。新規ゲームの画面基準は `docs/GAME_DESIGN_SPEC.md`。AI の手番は `src/games/shared/ai-turn.ts` の `playAiBeat` で、ひとことと吹き出しは出さない。個数の石とチップは `src/games/shared/pile.ts`。ルール、操作、解説は `ガイド` の中のタブ。効果音の保存名は `sound`（`on` / `off`、未保存は再生。名前は `click` / `dice` / `deal` / `place` / `capture` / `score` / `flip` / `win`）。見た目の部品は `src/components/game-ui/`。押せるトランプは `cardButton`（`empty` は空枠、`compact` は列の中）。
+- ゲームページは `BaseLayout` に `play` を渡す。サイトヘッダーとフッターは出さず、48px / 残り / 64px の木枠と緑のフェルトになる（マッチングナンバーズの下段だけ 96px。幅 640px 以下の下段はボタンが収まる高さ）。単一の盤はフェルト中央。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。操作は `.row-actions`、状況は `.status-line`（上段はチップ。手番は名前。幅 640px 以下も文言は1文字に縮めず、補助チップから隠す。ゲーム名は省略記号で切らず、幅 400px 以下は任意の `barTitle`）。対戦とブラックジャックは SVG アバター。テンポ（保存名 `tempo`、`normal` / `fast`、未保存は `normal`）は全プレイ画面の「普 / 速」。`fast` は `sleep` と CSS の `--pace` を 0.55 にする。テーマは `theme`（`light` / `dark`）。ルールセットは `ruleset`（`classic` / `variant`）。切替は `GameMeta.variant` があるゲームだけ出て、ガイドのルールタブに変則の文を出す。変則は盤の拡大や失敗回数ではなく、連鎖・倍率・余波を足す。差分の文は `src/data/games.ts`、処理は各 `src/games/<slug>/logic.ts`。収録56本はすべてこの切替を読む。新規ゲームの画面基準は `docs/GAME_DESIGN_SPEC.md`。AI の手番は `src/games/shared/ai-turn.ts` の `playAiBeat` で、ひとことと吹き出しは出さない。個数の石とチップは `src/games/shared/pile.ts`。ルール、操作、解説は `ガイド` の中のタブ。効果音の保存名は `sound`（`on` / `off`、未保存は再生。名前は `click` / `dice` / `deal` / `place` / `capture` / `score` / `flip` / `win`）。見た目の部品は `src/components/game-ui/`。押せるトランプは `cardButton`（`empty` は空枠、`compact` は列の中）。
 
 ### 広告枠
 
@@ -33,12 +33,12 @@
 
 ### 数値とスライダー
 
-- ファイル: `src/components/addons/SliderField.astro`
+- ファイル: `src/components/addons/SliderField.astro`。数値とレンジの同期は `gic-kit` の `bindSliderFields`。Bodic のフォーム単位の同期は同じパッケージの `bindLinkedRanges` と `syncLinkedRanges`。
 - 同じ `id` の数値欄と `data-range-for` のレンジが、入力のたびに互いの値を更新する。スライダーの範囲外の数値は、スライダー側だけ範囲内に収める。
 
 ### 端末保存とバックアップ
 
-- ファイル: `src/utils/addons/storage.ts`
+- ファイル: `src/utils/addons/storage.ts`（実装は `gic-kit` の `storage.ts`）
 - `readStorage` / `writeStorage` / `removeStorage` は接頭辞と名前を受け取る。
 - `exportSiteData(prefix)` は `version: 1` の JSON で、`^接頭辞[a-z0-9_]+$` に合うキーだけを集める。JSON として読める値はオブジェクトにし、それ以外は文字列のままにする。
 - `importSiteData(prefix, value)` は同じ形のオブジェクトを受け取り、一致する既存キーを消してから書き戻す。接頭辞の違うキーは触らない。

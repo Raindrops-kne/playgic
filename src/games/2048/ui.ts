@@ -29,6 +29,7 @@ export function mount(root: HTMLElement): void {
     let score = 0;
     let over = false;
     let won = false;
+    let fresh = new Set<number>();
     const past: Array<{ board: number[]; score: number; won: boolean }> = [];
     const alive = () => life.alive(token);
     const status = el('p', 'status-line');
@@ -37,15 +38,18 @@ export function mount(root: HTMLElement): void {
     root.replaceChildren(status, grid, actions);
 
     const paint = () => {
+      const marked = fresh;
+      fresh = new Set();
       const mark = variant ? '　変則' : '';
       status.textContent = over ? `終了　${score}点${mark}` : won ? `${target}　${score}点${mark}` : `${score}点　目標 ${target}${mark}`;
       grid.replaceChildren();
-      for (const value of board) {
+      board.forEach((value, index) => {
         const wide = value >= 100 ? ' is-wide' : '';
         const cell = el('div', value ? `sq tile puzzle-num${wide}` : 'sq', value ? String(value) : '');
         if (value >= target) cell.classList.add('win');
+        if (marked.has(index) && value) cell.classList.add('is-land');
         grid.append(cell);
-      }
+      });
       const undo = button('1手戻す', 'btn', () => {
         const prev = past.pop();
         if (!prev || over) return;
@@ -62,10 +66,12 @@ export function mount(root: HTMLElement): void {
       if (!alive() || over) return;
       const result = slideBoard(board, dir);
       if (!result.moved) return;
+      const before = board.slice();
       past.push({ board: board.slice(), score, won });
       board = spawnTile(result.board);
       if (variant && result.score > 0) board = spawnTile(board);
       score += result.score;
+      fresh = new Set(board.flatMap((value, index) => (value && value !== before[index] ? [index] : [])));
       if (result.score >= 32) flash(grid);
       if (!won && reachedTarget(board, target)) won = true;
       if (!canSlide(board)) {

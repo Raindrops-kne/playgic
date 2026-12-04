@@ -21,6 +21,7 @@ export function mount(root: HTMLElement): void {
     let pegs = pegStart();
     const past: boolean[][] = [];
     let picked: number | null = null;
+    let landAt = -1;
     let done = false;
     const status = el('p', 'status-line');
     const grid = el('div', 'board-grid t7');
@@ -28,6 +29,8 @@ export function mount(root: HTMLElement): void {
     root.replaceChildren(status, grid, actions);
 
     const paint = () => {
+      const arrived = landAt;
+      landAt = -1;
       const jumps = pegJumps(pegs);
       const mark = festival ? '　変則' : '';
       status.textContent = done ? `終局${mark}` : `残り ${pegsLeft(pegs)}${mark}`;
@@ -43,7 +46,9 @@ export function mount(root: HTMLElement): void {
           const landings = picked === null ? [] : jumps.filter((jump) => jump.from === picked).map((jump) => jump.to);
           const canPick = pegs[index] && jumps.some((jump) => jump.from === index);
           const node = button('', `sq peg-hole${landings.includes(index) || canPick ? ' legal' : ''}`, () => choose(index));
-          node.append(el('i', pegs[index] ? 'piece piece-gold' : 'peg-empty'));
+          const gem = el('i', pegs[index] ? 'piece piece-gold' : 'peg-empty');
+          if (pegs[index] && index === arrived) gem.classList.add('is-land');
+          node.append(gem);
           node.setAttribute('aria-label', pegs[index] ? 'ピン' : '空き');
           node.disabled = done || (!landings.includes(index) && !canPick);
           grid.append(node);
@@ -77,6 +82,7 @@ export function mount(root: HTMLElement): void {
         if (jump) {
           past.push(pegs.slice());
           pegs = festival ? applyPegChain(pegs, jump) : applyPeg(pegs, jump);
+          landAt = jump.to;
           picked = null;
           if (!pegJumps(pegs).length) finish();
           else paint();

@@ -97,7 +97,7 @@ export function mount(root: HTMLElement): void {
         const ghost = board.slice();
         ghost[cursor * COLS + col] = turn;
         paint(ghost, cursor === row ? `${cursor},${col}` : '');
-        await sleep(40);
+        await sleep(150);
         if (!alive()) return;
       }
       const placed = dropDisc(board, col, turn);

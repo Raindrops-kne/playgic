@@ -244,7 +244,7 @@ export function mount(root: HTMLElement): void {
       if (options.length === 0 || options.every((path) => path.length === 0)) {
         announce('使える目がありません');
         paint();
-        await sleep(500);
+        await sleep(700);
         dice = [];
         options = [];
         state = { ...state, turn: state.turn === 0 ? 1 : 0 };
@@ -257,7 +257,7 @@ export function mount(root: HTMLElement): void {
         const path = chooseSequence(state, dice, festival);
         await playAiBeat({ alive, sound: 'dice', tone: 'calm', aim: () => svg });
         for (const step of path) {
-          await sleep(160);
+          await sleep(480);
           if (!alive()) return;
           state = applyStep(state, step, festival);
           const winner = winnerOf(state);

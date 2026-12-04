@@ -59,6 +59,22 @@ function clearAim(): void {
   document.querySelectorAll('.is-aim').forEach((node) => node.classList.remove('is-aim'));
 }
 
+function showArrival(node: Element | null): void {
+  if (!node || node instanceof SVGSVGElement) return;
+  if (node.childElementCount > 6) {
+    const card = node.querySelector('.playing-card:last-child');
+    if (card) card.classList.add('is-land');
+    return;
+  }
+  const piece = node.matches('.piece') ? node : node.querySelector(':scope > .piece');
+  if (piece?.classList.contains('is-flip') || piece?.classList.contains('is-drop')) return;
+  const host = piece ?? node;
+  if (!piece && host.classList.contains('mu-spot')) return;
+  host.classList.remove('is-land');
+  if (host instanceof HTMLElement || host instanceof SVGElement) void host.getBoundingClientRect();
+  host.classList.add('is-land');
+}
+
 export function paintSeat(slot: 'you' | 'ai', mood: AvatarMood, kind?: AvatarKind): void {
   const host = document.getElementById(slot === 'you' ? 'avatar-you' : 'avatar-ai');
   if (!host) return;
@@ -162,6 +178,7 @@ async function runBeat(options: AiBeat, ticket: number): Promise<boolean> {
     if (!alive()) return false;
     await options.act?.();
     if (!alive()) return false;
+    showArrival(options.aim?.() ?? null);
     playSound(options.sound ?? 'click');
     paintSeat('ai', tone === 'danger' ? 'surprised' : tone === 'good' ? 'win' : 'idle');
     await wait(plan.react);
