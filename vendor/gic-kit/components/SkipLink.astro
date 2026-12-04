@@ -1,0 +1,10 @@
+---
+interface Props {
+  class: string;
+  label: string;
+}
+
+const { class: className, label } = Astro.props;
+---
+
+<a href="#main" class={className}>{label}</a>

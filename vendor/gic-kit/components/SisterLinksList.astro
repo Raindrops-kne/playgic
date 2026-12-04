@@ -1,0 +1,64 @@
+---
+import {
+  SISTER_HERE_LABEL,
+  SISTER_LINKS_DESCRIPTION,
+  SISTER_SITES,
+  isCurrentSister,
+  type SisterSite,
+} from '../src/sisters';
+import { resolveSisterListStyle, type SisterListPreset, type SisterListStyle } from '../src/sister-list';
+
+interface Props {
+  here: string;
+  preset?: SisterListPreset;
+  style?: Partial<SisterListStyle>;
+  sites?: readonly SisterSite[];
+  title?: string;
+  description?: string;
+  hereLabel?: string;
+}
+
+const {
+  here,
+  preset,
+  style: customStyle,
+  sites = SISTER_SITES,
+  title = '姉妹リンク',
+  description = SISTER_LINKS_DESCRIPTION,
+  hereLabel = SISTER_HERE_LABEL,
+} = Astro.props;
+const style = resolveSisterListStyle(preset, customStyle);
+---
+
+<article class={style.articleClass}>
+  {
+    style.wrapHeading ? (
+      <header>
+        <h1 class={style.titleClass}>{title}</h1>
+        <p class={style.descriptionClass}>{description}</p>
+      </header>
+    ) : (
+      <>
+        <h1 class={style.titleClass}>{title}</h1>
+        <p class={style.descriptionClass}>{description}</p>
+      </>
+    )
+  }
+  <ul class={style.listClass}>
+    {
+      sites.map((site) => (
+        <li class="py-5">
+          <p class={style.nameClass}>{site.name}</p>
+          <p class={style.noteClass}>{site.note}</p>
+          {isCurrentSister(site, here) ? (
+            <p class={style.hereClass}>{hereLabel}</p>
+          ) : (
+            <a class={style.linkClass} href={site.href} rel="noopener noreferrer">
+              {site.href}
+            </a>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</article>

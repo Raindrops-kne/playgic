@@ -140,13 +140,13 @@
 
 ## 7. 転用可能な部品・機能カタログ（Reusable Modules）
 
-2026-12-04 時点。使い方の手順は `docs/template-catalog.md`。3サイト共通の骨組みは `gic-kit`（`package.json` の `file:../gic-kit`）にある。
+2026-12-04 時点。使い方の手順は `docs/template-catalog.md`。3サイト共通の骨組みはリポジトリ内の `vendor/gic-kit`（`package.json` の `file:./vendor/gic-kit`）にある。
 
 ### 姉妹サイト共通キット
 
 - **部品名・機能概要**: 文書ヘッド、スキップリンク、ヘッダー枠、メイン、フッター、ダイアログ要素、姉妹リンク一覧。端末保存、レンジ同期、クリップボード、文書タイトル、WebSite の JSON-LD、Service Worker 登録、ホーム画面追加の判定。
-- **関連ファイル一式**: `../gic-kit`、`src/layouts/BaseLayout.astro`、`src/pages/sister-links.astro`、`src/utils/addons/storage.ts`、`src/components/addons/SliderField.astro`、`src/games/shared/shell.ts`、`src/styles/global.css`、`astro.config.mjs`
-- **移植時の差し替えポイント**: 依存は `gic-kit`。`src/styles/global.css` の `@source "../../../gic-kit"`。`astro.config.mjs` は `resolve.preserveSymlinks` と `server.fs.allow` に `..`。姉妹一覧は `SISTER_SITES`（Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）。フッターの導線は `SISTER_FOOTER_LINK`（`/sister-links`、ラベル「姉妹リンク」）。見た目は `preset="playgic"` または `style`。保存接頭辞は `playgic_`。Service Worker は `bindServiceWorker(production, 'playgic')`。テーマの先行スクリプトのキーは `playgic_theme`。
+- **関連ファイル一式**: `vendor/gic-kit`、`src/layouts/BaseLayout.astro`、`src/pages/sister-links.astro`、`src/utils/addons/storage.ts`、`src/components/addons/SliderField.astro`、`src/games/shared/shell.ts`、`src/styles/global.css`、`astro.config.mjs`
+- **移植時の差し替えポイント**: 依存は `vendor/gic-kit`（`file:./vendor/gic-kit`）。`src/styles/global.css` の `@source "../../vendor/gic-kit"`。`astro.config.mjs` は `resolve.preserveSymlinks`。姉妹一覧は `SISTER_SITES`（Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）。フッターの導線は `SISTER_FOOTER_LINK`（`/sister-links`、ラベル「姉妹リンク」）。見た目は `preset="playgic"` または `style`。保存接頭辞は `playgic_`。Service Worker は `bindServiceWorker(production, 'playgic')`。テーマの先行スクリプトのキーは `playgic_theme`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### サイト設定
@@ -159,7 +159,7 @@
 ### 共通レイアウト
 
 - **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、Cloudflare Web Analytics の beacon（`<head>` 末尾に1つ）、スリムヘッダー、戦績モーダル、フッター。本番だけ Service Worker を登録し、HTML・JS・CSS はネットワーク優先。開発時はワーカーを解除し、Cache Storage だけを消す。`localStorage` は消さない。
-- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`../gic-kit/components/DocumentHead.astro`、`../gic-kit/components/SiteHeader.astro`、`../gic-kit/components/SiteMain.astro`、`../gic-kit/components/SiteFooter.astro`、`../gic-kit/components/SkipLink.astro`、`../gic-kit/components/ModalDialog.astro`、`../gic-kit/src/service-worker.ts`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
+- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`vendor/gic-kit/components/DocumentHead.astro`、`vendor/gic-kit/components/SiteHeader.astro`、`vendor/gic-kit/components/SiteMain.astro`、`vendor/gic-kit/components/SiteFooter.astro`、`vendor/gic-kit/components/SkipLink.astro`、`vendor/gic-kit/components/ModalDialog.astro`、`vendor/gic-kit/src/service-worker.ts`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
 - **移植時の差し替えポイント**: `site.ts`、フッターの「姉妹リンク」（`/sister-links`。掲載は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）、ヘッダーのリンク文言、`google-site-verification` の content。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。Service Worker の第2引数は `playgic`。
 - **汎用度**: `[軽微な設定変更で可]`
 
@@ -271,7 +271,7 @@
 ### 端末保存とバックアップ
 
 - **部品名・機能概要**: 接頭辞つき `localStorage` の読み書きと、JSON 一括エクスポート・インポート。
-- **関連ファイル一式**: `src/utils/addons/storage.ts`、`../gic-kit/src/storage.ts`、`src/utils/__tests__/storage.test.ts`
+- **関連ファイル一式**: `src/utils/addons/storage.ts`、`vendor/gic-kit/src/storage.ts`、`src/utils/__tests__/storage.test.ts`
 - **移植時の差し替えポイント**: 接頭辞。現在値は `playgic_`。キーの後半は `[a-z0-9_]+`。
 - **汎用度**: `[軽微な設定変更で可]`
 

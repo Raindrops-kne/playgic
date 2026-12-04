@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@source "../../../gic-kit";
+@source "../../vendor/gic-kit";
 
 @theme {
   --font-sans: "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;

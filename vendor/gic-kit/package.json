@@ -1,0 +1,24 @@
+{
+  "name": "gic-kit",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "exports": {
+    ".": "./src/index.ts",
+    "./storage": "./src/storage.ts",
+    "./range": "./src/range.ts",
+    "./clipboard": "./src/clipboard.ts",
+    "./document": "./src/document.ts",
+    "./sisters": "./src/sisters.ts",
+    "./sister-list": "./src/sister-list.ts",
+    "./service-worker": "./src/service-worker.ts",
+    "./install-prompt": "./src/install-prompt.ts",
+    "./components/SisterLinksList.astro": "./components/SisterLinksList.astro",
+    "./components/DocumentHead.astro": "./components/DocumentHead.astro",
+    "./components/SiteHeader.astro": "./components/SiteHeader.astro",
+    "./components/SiteFooter.astro": "./components/SiteFooter.astro",
+    "./components/SiteMain.astro": "./components/SiteMain.astro",
+    "./components/SkipLink.astro": "./components/SkipLink.astro",
+    "./components/ModalDialog.astro": "./components/ModalDialog.astro"
+  }
+}

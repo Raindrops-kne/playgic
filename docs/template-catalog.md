@@ -12,8 +12,8 @@
 
 ### レイアウト
 
-- ファイル: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`../gic-kit`
-- OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、`google-site-verification`、共通ヘッダーとフッター。フッター末尾の「姉妹リンク」は `/sister-links` だけを開く。一覧の URL は `gic-kit` の `SISTER_SITES`。現在値は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`。一覧の見た目は `preset="playgic"`。別の配色は `style` でクラスを渡す。`src/styles/global.css` は `@source "../../../gic-kit"` を読む。
+- ファイル: `src/layouts/BaseLayout.astro`、`src/styles/global.css`、`vendor/gic-kit`
+- OGP（title、description、type、url、locale）と Twitter card、絶対 canonical、WebSite の JSON-LD、`google-site-verification`、共通ヘッダーとフッター。フッター末尾の「姉妹リンク」は `/sister-links` だけを開く。一覧の URL は `vendor/gic-kit` の `SISTER_SITES`。現在値は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`。一覧の見た目は `preset="playgic"`。別の配色は `style` でクラスを渡す。`src/styles/global.css` は `@source "../../vendor/gic-kit"` を読む。
 - 確認用メタタグの content はサイトごとに差し替える。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。
 - `/games/[slug]` の VideoGame JSON-LD の `url` は、同じページの canonical（`Astro.url.pathname` と `site`）と一致させる。ディレクトリ出力では末尾スラッシュ付き。
 - Service Worker は本番ビルドのときだけ `/sw.js` を `updateViaCache: 'none'` で登録する。HTML・JS・CSS はネットワーク優先。開発サーバーは登録せず、既存ワーカーの解除と Cache Storage の削除だけを行う。`localStorage` は消さない。
@@ -33,12 +33,12 @@
 
 ### 数値とスライダー
 
-- ファイル: `src/components/addons/SliderField.astro`。数値とレンジの同期は `gic-kit` の `bindSliderFields`。Bodic のフォーム単位の同期は同じパッケージの `bindLinkedRanges` と `syncLinkedRanges`。
+- ファイル: `src/components/addons/SliderField.astro`。数値とレンジの同期は `vendor/gic-kit` の `bindSliderFields`。Bodic のフォーム単位の同期は同じパッケージの `bindLinkedRanges` と `syncLinkedRanges`。
 - 同じ `id` の数値欄と `data-range-for` のレンジが、入力のたびに互いの値を更新する。スライダーの範囲外の数値は、スライダー側だけ範囲内に収める。
 
 ### 端末保存とバックアップ
 
-- ファイル: `src/utils/addons/storage.ts`（実装は `gic-kit` の `storage.ts`）
+- ファイル: `src/utils/addons/storage.ts`（実装は `vendor/gic-kit` の `storage.ts`）
 - `readStorage` / `writeStorage` / `removeStorage` は接頭辞と名前を受け取る。
 - `exportSiteData(prefix)` は `version: 1` の JSON で、`^接頭辞[a-z0-9_]+$` に合うキーだけを集める。JSON として読める値はオブジェクトにし、それ以外は文字列のままにする。
 - `importSiteData(prefix, value)` は同じ形のオブジェクトを受け取り、一致する既存キーを消してから書き戻す。接頭辞の違うキーは触らない。

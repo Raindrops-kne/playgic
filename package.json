@@ -18,7 +18,7 @@
     "collect:all": "python scripts/auto_collect.py --mode all"
   },
   "dependencies": {
-    "gic-kit": "file:../gic-kit",
+    "gic-kit": "file:./vendor/gic-kit",
     "@astrojs/sitemap": "^3.7.6",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",

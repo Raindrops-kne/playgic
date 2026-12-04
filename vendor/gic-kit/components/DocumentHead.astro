@@ -1,0 +1,71 @@
+---
+interface Props {
+  description: string;
+  documentTitle: string;
+  canonicalHref: string;
+  themeColor: string;
+  siteName: string;
+  ogType?: 'website' | 'article';
+  verification?: string;
+  ogImage?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
+  appleTouchIcon?: string;
+  themeStorageKey?: string;
+  websiteLd?: string;
+  jsonLd?: string;
+}
+
+const {
+  description,
+  documentTitle,
+  canonicalHref,
+  themeColor,
+  siteName,
+  ogType = 'website',
+  verification,
+  ogImage,
+  twitterCard = 'summary',
+  appleTouchIcon,
+  themeStorageKey,
+  websiteLd,
+  jsonLd,
+} = Astro.props;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content={description} />
+{verification && <meta name="google-site-verification" content={verification} />}
+<meta name="theme-color" content={themeColor} />
+{
+  themeStorageKey && (
+    <script is:inline define:vars={{ themeStorageKey }}>
+      try {
+        if (localStorage.getItem(themeStorageKey) === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (error) {
+        /* 保存できない端末ではライトのまま */
+      }
+    </script>
+  )
+}
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content={siteName} />
+<meta name="generator" content={Astro.generator} />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+{appleTouchIcon && <link rel="apple-touch-icon" href={appleTouchIcon} />}
+<link rel="canonical" href={canonicalHref} />
+<meta property="og:title" content={documentTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:locale" content="ja_JP" />
+<meta property="og:url" content={canonicalHref} />
+{ogImage && <meta property="og:image" content={ogImage} />}
+<meta name="twitter:card" content={twitterCard} />
+<meta name="twitter:title" content={documentTitle} />
+<meta name="twitter:description" content={description} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
+<title>{documentTitle}</title>
+{websiteLd && <script type="application/ld+json" is:inline set:html={websiteLd} />}
+{jsonLd && <script type="application/ld+json" is:inline set:html={jsonLd} />}

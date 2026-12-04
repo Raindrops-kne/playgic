@@ -1,0 +1,26 @@
+---
+import type { TextLink } from '../src/sisters';
+
+interface Props {
+  siteName: string;
+  links: readonly TextLink[];
+  footerClass: string;
+  innerClass: string;
+  navClass: string;
+  linkClass: string;
+  year?: number;
+}
+
+const { siteName, links, footerClass, innerClass, navClass, linkClass, year = new Date().getFullYear() } = Astro.props;
+---
+
+<footer class={footerClass}>
+  <div class={innerClass}>
+    <p>© {year} {siteName}</p>
+    <nav aria-label="フッター" class={navClass}>
+      {links.map((link) => (
+        <a href={link.href} class={linkClass}>{link.label}</a>
+      ))}
+    </nav>
+  </div>
+</footer>
