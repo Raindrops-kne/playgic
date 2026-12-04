@@ -14,8 +14,79 @@ function scheduleFit(): void {
   frame = requestAnimationFrame(() => {
     frame = 0;
     dockActions();
+    fitHud();
     fitStage();
   });
+}
+
+function barOverflows(bar: Element): boolean {
+  const edge = bar.getBoundingClientRect().right - 0.5;
+  for (const child of bar.children) {
+    if ((child as HTMLElement).hidden) continue;
+    if (child.getBoundingClientRect().right > edge) return true;
+  }
+  return false;
+}
+
+function hudOverflows(hud: HTMLElement): boolean {
+  const hudBox = hud.getBoundingClientRect();
+  for (const chip of hud.querySelectorAll<HTMLElement>('.hud-chip')) {
+    if (chip.hidden) continue;
+    const rect = chip.getBoundingClientRect();
+    if (rect.right > hudBox.right + 0.5 || rect.bottom > hudBox.bottom + 0.5) return true;
+    if (chip.scrollWidth > chip.clientWidth + 1) return true;
+  }
+  return false;
+}
+
+function chipRank(chip: HTMLElement): number {
+  if (chip.dataset.aux === '1') return 2;
+  if (chip.dataset.keep === '1') return 0;
+  return 1;
+}
+
+function fitHud(): void {
+  const bar = document.querySelector<HTMLElement>('.cabinet-bar');
+  const hud = document.getElementById('game-hud');
+  const title = bar?.querySelector<HTMLElement>('.cabinet-title');
+  if (!bar || !hud) return;
+  if (title) title.style.fontSize = '';
+  const baseSize = title ? parseFloat(getComputedStyle(title).fontSize) || 0 : 0;
+  const chips = [...hud.querySelectorAll<HTMLElement>('.hud-chip')];
+  for (const chip of chips) chip.hidden = false;
+  const narrow = window.matchMedia('(max-width: 640px)').matches;
+  const queue = chips
+    .map((chip, index) => ({ chip, index }))
+    .sort((a, b) => chipRank(b.chip) - chipRank(a.chip) || b.index - a.index);
+  for (const item of queue) {
+    if (chipRank(item.chip) === 0) break;
+    if (!barOverflows(bar) && !hudOverflows(hud)) break;
+    item.chip.hidden = true;
+  }
+  if (narrow && title) {
+    let size = parseFloat(getComputedStyle(title).fontSize) || 12;
+    while (size - 0.5 >= 9.5 && (barOverflows(bar) || hudOverflows(hud))) {
+      size -= 0.5;
+      title.style.fontSize = `${size}px`;
+    }
+  }
+  for (const item of queue) {
+    if (chipRank(item.chip) !== 0) continue;
+    if (!barOverflows(bar) && !hudOverflows(hud)) break;
+    item.chip.hidden = true;
+  }
+  if (narrow && title && title.style.fontSize) {
+    let size = parseFloat(title.style.fontSize);
+    while (size + 0.5 <= baseSize + 0.05) {
+      title.style.fontSize = `${size + 0.5}px`;
+      if (barOverflows(bar) || hudOverflows(hud)) {
+        title.style.fontSize = `${size}px`;
+        break;
+      }
+      size += 0.5;
+    }
+    if (Math.abs(size - baseSize) < 0.2) title.style.fontSize = '';
+  }
 }
 
 function dockActions(): void {
@@ -33,14 +104,52 @@ function numberIn(part: string): RegExpMatchArray | null {
   return part.match(/\d[\d,]*/);
 }
 
-function briefPart(part: string): string {
+function appendPlain(chip: HTMLElement, text: string): void {
+  const value = text.trim();
+  if (!value) return;
+  const name = document.createElement('span');
+  name.textContent = value;
+  chip.append(name);
+}
+
+function fillChip(chip: HTMLElement, part: string): void {
+  const ratio = part.match(/(\d+)\s*\/\s*(\d+)/);
+  if (ratio && ratio.index !== undefined) {
+    appendPlain(chip, part.slice(0, ratio.index));
+    const badge = document.createElement('b');
+    badge.textContent = `${ratio[1]}/${ratio[2]}`;
+    chip.append(badge);
+    appendPlain(chip, part.slice(ratio.index + ratio[0].length));
+    if (!chip.childNodes.length) chip.textContent = part;
+    return;
+  }
   const num = numberIn(part);
   if (num && num.index !== undefined) {
-    const label = `${part.slice(0, num.index)}${part.slice(num.index + num[0].length)}`.replace(/\s/g, '');
-    const head = label.length <= 2 ? label : label.slice(0, 1);
-    return `${head}${num[0]}`;
+    appendPlain(chip, part.slice(0, num.index));
+    const badge = document.createElement('b');
+    badge.textContent = num[0];
+    chip.append(badge);
+    appendPlain(chip, part.slice(num.index + num[0].length));
+    return;
   }
-  return part.length <= 4 ? part : part.slice(0, 4);
+  chip.textContent = part;
+}
+
+function markChip(chip: HTMLElement, part: string, turnLabel: string): void {
+  if (part === '変則' || part === '自動') {
+    chip.dataset.aux = '1';
+    return;
+  }
+  const seatScore = /^(あなた|AI|先手|後手|ディーラー)/.test(part) && !part.endsWith('の番');
+  if (seatScore && turnLabel && part.startsWith(turnLabel)) return;
+  if (
+    chip.classList.contains('is-you')
+    || chip.classList.contains('is-ai')
+    || seatScore
+    || /^(ステージ|残り|出目|地雷|初級|中級)/.test(part)
+  ) {
+    chip.dataset.keep = '1';
+  }
 }
 
 function renderHud(text: string): void {
@@ -48,36 +157,19 @@ function renderHud(text: string): void {
   if (!hud) return;
   hud.title = text;
   hud.replaceChildren();
-  const narrow = window.matchMedia('(max-width: 480px)').matches;
   const parts = text.split('　').map((part) => part.trim()).filter(Boolean);
+  const turn = parts.find((part) => part.endsWith('の番'));
+  const turnLabel = turn ? turn.slice(0, -2) : '';
   for (const part of parts) {
     const chip = document.createElement('span');
     chip.className = 'hud-chip';
-    if (part.endsWith('の番')) {
-      chip.classList.add(/AI|後手|ディーラー/.test(part) ? 'is-ai' : 'is-you');
-      chip.setAttribute('aria-label', part);
-      hud.append(chip);
-      continue;
-    }
     chip.title = part;
     chip.setAttribute('aria-label', part);
-    if (narrow) {
-      chip.textContent = briefPart(part);
-      hud.append(chip);
-      continue;
-    }
-    const num = numberIn(part);
-    if (num && num.index !== undefined) {
-      const label = `${part.slice(0, num.index)}${part.slice(num.index + num[0].length)}`.trim();
-      if (label) {
-        const name = document.createElement('span');
-        name.textContent = label;
-        chip.append(name);
-      }
-      const badge = document.createElement('b');
-      badge.textContent = num[0];
-      chip.append(badge);
-    } else chip.textContent = part;
+    if (part.endsWith('の番')) {
+      chip.classList.add(/AI|後手|ディーラー/.test(part) ? 'is-ai' : 'is-you');
+      chip.textContent = part.slice(0, -2);
+    } else fillChip(chip, part);
+    markChip(chip, part, turnLabel);
     hud.append(chip);
   }
   syncTurnFromStatus(text);

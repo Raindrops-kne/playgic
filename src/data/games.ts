@@ -5,6 +5,8 @@ export type ScoreType = 'wins' | 'high' | 'low';
 export interface GameMeta {
   slug: string;
   title: string;
+  /** 狭い上段だけに出す短いゲーム名。未指定なら title をそのまま出す。 */
+  barTitle?: string;
   englishTitle: string;
   origin: string;
   category: CategoryId;
@@ -705,6 +707,7 @@ export const GAMES: readonly GameMeta[] = [
   {
     slug: 'ship-captain-crew',
     title: 'シップ・キャプテン・クルー',
+    barTitle: 'シップ船長',
     englishTitle: 'Ship Captain Crew',
     origin: '英国・北欧',
     category: 'dice',

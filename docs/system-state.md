@@ -7,7 +7,7 @@
 ## 画面
 
 - `/` … ヘッダーは `Playgic`、`ゲーム一覧`、`ダーク`（または `ライト`）、`戦績・記録`。ファーストビューは端末のローカル日付で決まる「今日のピックアップ」1件。その下にカテゴリタブ（すべて / ダイス＆カード / ボードゲーム / 数字・パズル / 記憶・反射 / 2人対戦可）、検索、56件のカード。カードはゲーム名、原産地、一言、人数、自分の勝利数または自己ベストだけを出す。該当 0 件のときだけ「該当するゲームはまだありません。」`<title>` は `Playgic`。meta description は `src/data/site.ts` の `SITE_DESCRIPTION`。canonical と `og:url` は `https://playgic.pages.dev/`。OGP は `og:title`、`og:description`、`og:type`、`og:locale`、`og:url` と Twitter card。JSON-LD は `WebSite`。
-- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` を短いチップと数字バッジに写す。手番は色点）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。単一の盤はフェルトの左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。幅 640px 以下でも上段 48px・下段 64px（マッチングナンバーズは 96px）を保つ。上段はゲーム名と状態チップを縮めて右端のボタンまで1行に収め、幅 480px 以下のチップ文言はさらに短くする。下段ボタンは縮小してその高さに収める。ヤッツィーのサイコロ5個は1行、マッチングナンバーズの9列は左右に余白を残して枠内中央に置く。トップのカテゴリタブは、1040px 以下ではラベルを折らずに折り返す。はみ出す盤面はフェルトの中央を基準に縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
+- `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` をチップと数字バッジに写す。手番は「あなた」「AI」「先手」「後手」などの名前。幅が足りないときは「変則」「自動」と後ろの補助チップから隠し、文言は1文字に縮めない）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。単一の盤はフェルトの左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。幅 640px 以下でも上段 48px・下段 64px（マッチングナンバーズは 96px）を保つ。上段のゲーム名には `min-width: 0` を付け、省略記号では切らない。幅 640px 以下はタイトルを少し小さくし、上段右のボタン間隔と寸法を詰める。入りきらない状態チップは、補助表示から順に丸ごと隠す。幅 640px 以下の上段アイコンは 22px、480px 以下は 18px。幅 400px 以下は `barTitle` があるゲームで短い名前を出す（シップ・キャプテン・クルーは「シップ船長」）。分数は `n/m` のまま残す。右端のボタンまで1行に収める。下段ボタンは縮小してその高さに収める。下段のボタンは盤面用の `.c4` の幅やグリッドを継がず、文字は省略記号で切らない。ヤッツィーのサイコロ5個は1行、マッチングナンバーズの9列は左右に余白を残して枠内中央に置く。トップのカテゴリタブは、1040px 以下ではラベルを折らずに折り返す。はみ出す盤面はフェルトの中央を基準に縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
 - `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。フッターには Bodic（`https://diet-tools.pages.dev`）と Knowgic（`https://knowgic.pages.dev`）もある。
 
 広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
@@ -90,7 +90,7 @@
 
 ## 新規ゲームの追加
 
-1. `src/data/games.ts` の `GAMES` に `slug`、`title`、`englishTitle`、`origin`、`category`、`players`、`playTime`、`tagline`、`scoreType`、`scoreLabel`、`rule`、`versus`、`localLabel`、`description`、`playersMin`、`playersMax`、`genre` を足す。
+1. `src/data/games.ts` の `GAMES` に `slug`、`title`、`englishTitle`、`origin`、`category`、`players`、`playTime`、`tagline`、`scoreType`、`scoreLabel`、`rule`、`versus`、`localLabel`、`description`、`playersMin`、`playersMax`、`genre` を足す。狭い上段で全文がボタンを押し出すときだけ、任意の `barTitle` を足す。
 2. `src/games/<slug>/logic.ts` と、`mount` を出す `ui.ts` を追加する。
 3. `src/components/games/<Name>.astro` で `boot(mount)` を呼ぶ。
 4. `src/pages/games/[slug].astro` に import と `{slug === '<slug>' && <Name />}` を足す。`getStaticPaths` は `GAMES` を読むので、パスの配列は手で増やさない。
@@ -158,12 +158,12 @@
 
 - **部品名・機能概要**: 全ゲームのメタデータ、カテゴリラベル、絞り込み、slug 検索。
 - **関連ファイル一式**: `src/data/games.ts`
-- **移植時の差し替えポイント**: `GAMES` の各フィールド、`CATEGORY_LABEL`、`FILTERS`。サイト URL はここには置かない。
+- **移植時の差し替えポイント**: `GAMES` の各フィールド、`CATEGORY_LABEL`、`FILTERS`。任意の `barTitle` は幅 400px 以下の上段だけ。サイト URL はここには置かない。
 - **汎用度**: `[ドメイン依存あり]`
 
 ### 動的ゲームページ
 
-- **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成する。プレイ中は 48px / 残り / 64px の筐体（マッチングナンバーズの下段だけ 96px。幅 640px 以下もこの高さを保ち、ボタンは縮小して収める）。単一の盤はフェルト中央。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。はみ出す盤は中央基準で縮小する。ルール、操作、解説はガイドのダイアログ。終了はオーバーレイ。`VideoGame` の JSON-LD を出す。
+- **部品名・機能概要**: `GAMES` から `/games/[slug]` を静的生成する。プレイ中は 48px / 残り / 64px の筐体（マッチングナンバーズの下段だけ 96px。幅 640px 以下もこの高さを保ち、下段ボタンは縮小して収める。下段のボタンは盤面用の `.c4` の幅を継がない。上段はタイトルと右ボタンを少し詰め、状態チップの文言は残す）。単一の盤はフェルト中央。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。はみ出す盤は中央基準で縮小する。ルール、操作、解説はガイドのダイアログ。終了はオーバーレイ。`VideoGame` の JSON-LD を出す。
 - **関連ファイル一式**: `src/pages/games/[slug].astro`、`src/components/games/*.astro`、`src/components/game-ui/cabinet.ts`、`src/components/game-ui/avatars.ts`、`src/games/shared/ai-turn.ts`、`src/games/shared/boot.ts`、`src/layouts/BaseLayout.astro`
 - **移植時の差し替えポイント**: ゲームごとの import と条件分岐。`BaseLayout` の `play`。操作ボタンは `.row-actions`、状況文は `.status-line`。対戦の相手アバターは AI か 2人。テンポの保存名は `tempo`。canonical と `VideoGame.url` は `Astro.url.pathname` と `Astro.site` から同じ絶対 URL。静的ビルドでは末尾スラッシュ付き。
 - **汎用度**: `[ドメイン依存あり]`

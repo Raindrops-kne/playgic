@@ -99,7 +99,10 @@ const jsonLd = JSON.stringify({
   <div class="cabinet">
     <header class="cabinet-bar">
       <a href="/" class="cabinet-icon" aria-label="ゲーム一覧へ戻る">←</a>
-      <h1 class="cabinet-title">{game.title}</h1>
+      <h1 class="cabinet-title" title={game.title}>
+        <span class="title-full">{game.title}</span>
+        {game.barTitle && <span class="title-narrow">{game.barTitle}</span>}
+      </h1>
       <p id="game-hud" class="cabinet-hud"></p>
       {
         game.versus && (
