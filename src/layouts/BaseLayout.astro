@@ -21,6 +21,7 @@ interface Props {
 const { title = SITE_NAME, description = SITE_DESCRIPTION, jsonLd, ogType = 'website', play = false } = Astro.props;
 const documentTitle = formatDocumentTitle(title, SITE_NAME);
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL('/og-image.png', Astro.site);
 const websiteLd = websiteJsonLd({
   name: SITE_NAME,
   description: SITE_DESCRIPTION,
@@ -45,12 +46,12 @@ const footerLinks = [
       siteName={SITE_NAME}
       ogType={ogType}
       verification="N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk"
+      ogImage={ogImageURL.href}
+      twitterCard="summary_large_image"
+      appleTouchIcon="/icons/apple-touch-icon.png"
       themeStorageKey="playgic_theme"
       websiteLd={websiteLd}
       jsonLd={jsonLd}
-    />
-    <Fragment
-      set:html={'<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "33a8e0b9532943d3bde78dc9e7022426"}\'></script><!-- End Cloudflare Web Analytics -->'}
     />
   </head>
   <body class:list={['flex min-h-dvh flex-col bg-paper font-sans text-ink antialiased', { 'play-page': play }]}>

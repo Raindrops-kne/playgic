@@ -22,8 +22,9 @@ const description = `${SITE_NAME} がブラウザ内に残す情報と、広告�
     <section class="space-y-3 leading-relaxed text-slate-700">
       <h2 class="text-lg font-bold text-slate-900">アクセス解析</h2>
       <p>
-        本サイトでは、アクセス状況の把握のために Cloudflare Web Analytics を利用しています。Cookie は使わず、個人を特定しない統計情報のみを収集します。ページの閲覧数、訪問数、よく開かれるページ、参照元、端末の種類などが含まれます。戦績や設定は、この解析には送りません。
+        本サイトでは、アクセス状況の把握のために Cloudflare Web Analytics を利用しています。Cookie は使わず、個人を特定しない統計情報のみを収集します。ページの閲覧数、訪問数、よく開かれるページ、参照元、端末の種類などが含まれます。計測ビーコンは本番の Cloudflare Pages が挿入し、ローカルの開発サーバーでは出しません。戦績や設定は、この解析には送りません。
       </p>
+      <p>計測を止めるには、ブラウザで static.cloudflareinsights.com からのスクリプトをブロックしてください。</p>
       <p>計測を止めるには、ブラウザで static.cloudflareinsights.com からのスクリプトをブロックしてください。</p>
     </section>
     <section class="space-y-3 leading-relaxed text-slate-700">

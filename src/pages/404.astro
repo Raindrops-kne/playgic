@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="ページが見つかりません" description="指定したページは存在しません。ゲーム一覧から探し直してください。">
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+    <p class="kicker">404</p>
+    <h1 class="mt-4 font-serif text-4xl font-medium tracking-tight sm:text-5xl">ページが見つかりません</h1>
+    <p class="mt-6 max-w-xl text-base leading-relaxed text-stone">
+      アドレスが変わったか、入力に誤りがある可能性があります。ゲーム一覧から遊びたいタイトルを探してください。
+    </p>
+    <div class="mt-10 flex flex-wrap gap-5 text-sm">
+      <a class="border-b border-ink pb-0.5" href="/">トップへ</a>
+      <a class="text-stone hover:text-ink" href="/#library">ゲーム一覧</a>
+      <a class="text-stone hover:text-ink" href="/sister-links">姉妹リンク</a>
+    </div>
+  </div>
+</BaseLayout>

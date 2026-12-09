@@ -132,10 +132,12 @@
 - パッケージ名 `playgic`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
 - 公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` の `site` は `PUBLIC_SITE_URL` が無いときこの値。ビルドは `@astrojs/sitemap` で `sitemap-index.xml` を出す。
 - `src/layouts/BaseLayout.astro` の `<head>` に `google-site-verification` があり、content は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。全ページに出る。
-- 同じレイアウトの `<head>` 末尾に Cloudflare Web Analytics の beacon が1つある。Astro に加工させない `type="module"` の script で `https://static.cloudflareinsights.com/beacon.min.js` を読む。トークンは `data-cf-beacon` にあり、文書には書かない。全ページがこのレイアウトを使う。Cookie は使わない。Service Worker は別オリジンのリクエストを扱わない。
+- ソースの `BaseLayout` に計測ビーコンは無い。本番 HTML には Cloudflare Pages の Web Analytics 自動挿入を使う（姉妹3サイト共通方針）。トークン値は文書に書かない。Cookie は使わない。`astro dev` ではビーコンを出さない。全ページがこのレイアウトを使う。Service Worker は別オリジンのリクエストを扱わない。未知パスは `src/pages/404.astro`（ビルド後 `404.html`）で HTTP 404 にする。
+- `DocumentHead` に `ogImage`（`/og-image.png`）、`twitterCard=summary_large_image`、`appleTouchIcon=/icons/apple-touch-icon.png` を渡す。`public/og-image.png` は 1200×630。`public/icons/` に apple-touch（180）と 192/512 PNG がある。
 - `public/sw.js` のキャッシュ名は `playgic-static-v2`。HTML・JS・CSS は `cache: 'no-store'` のネットワーク優先で、失敗したときだけ Cache Storage に戻る。`install` で `skipWaiting`、`activate` で現行以外のキャッシュを削除して `clients.claim` する。登録は本番ビルドだけ、`updateViaCache: 'none'`。既に制御中のページは、新しいワーカーが制御を取ったあと 1 回だけ再読み込みする。開発サーバーは登録せず、既存のワーカーを解除して Cache Storage だけを消す。`localStorage` は触らない。
-- `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。
-- `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
+- `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。icons は 192/512 PNG と favicon.svg。
+- `scripts/fetch-analytics.py` は `vendor/gic-kit/scripts/fetch-analytics.py`（無ければ隣の `../gic-kit`）へ委譲する入口。既定ホストは `playgic.pages.dev`。週次の3ホスト比較は `--all`。
+- `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、空の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `ANALYTICS_HOST`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
 - `.gitignore` は `.env`、`.venv/`、`data-staging/`、`__pycache__/` を除外する。
 
 ## 7. 転用可能な部品・機能カタログ（Reusable Modules）
@@ -158,9 +160,9 @@
 
 ### 共通レイアウト
 
-- **部品名・機能概要**: OGP、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、Cloudflare Web Analytics の beacon（`<head>` 末尾に1つ）、スリムヘッダー、戦績モーダル、フッター。本番だけ Service Worker を登録し、HTML・JS・CSS はネットワーク優先。開発時はワーカーを解除し、Cache Storage だけを消す。`localStorage` は消さない。
-- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`vendor/gic-kit/components/DocumentHead.astro`、`vendor/gic-kit/components/SiteHeader.astro`、`vendor/gic-kit/components/SiteMain.astro`、`vendor/gic-kit/components/SiteFooter.astro`、`vendor/gic-kit/components/SkipLink.astro`、`vendor/gic-kit/components/ModalDialog.astro`、`vendor/gic-kit/src/service-worker.ts`、`src/styles/global.css`、`public/favicon.svg`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`astro.config.mjs`
-- **移植時の差し替えポイント**: `site.ts`、フッターの「姉妹リンク」（`/sister-links`。掲載は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）、ヘッダーのリンク文言、`google-site-verification` の content。現在値は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。Service Worker の第2引数は `playgic`。
+- **部品名・機能概要**: OGP（og/twitter image）、apple-touch、絶対 canonical、JSON-LD、Google Search Console の確認用メタタグ、スリムヘッダー、戦績モーダル、フッター。計測ビーコンはソースに無く Pages 自動挿入。未知パス用の `404.astro`。本番だけ Service Worker を登録し、HTML・JS・CSS はネットワーク優先。開発時はワーカーを解除して Cache Storage だけを消す。`localStorage` は消さない。
+- **関連ファイル一式**: `src/layouts/BaseLayout.astro`、`src/pages/404.astro`、`vendor/gic-kit/components/DocumentHead.astro`、`vendor/gic-kit/components/SiteHeader.astro`、`vendor/gic-kit/components/SiteMain.astro`、`vendor/gic-kit/components/SiteFooter.astro`、`vendor/gic-kit/components/SkipLink.astro`、`vendor/gic-kit/components/ModalDialog.astro`、`vendor/gic-kit/src/service-worker.ts`、`src/styles/global.css`、`public/favicon.svg`、`public/og-image.png`、`public/icons/`、`public/manifest.webmanifest`、`public/robots.txt`、`public/sw.js`、`scripts/fetch-analytics.py`、`astro.config.mjs`
+- **移植時の差し替えポイント**: `site.ts`、フッターの「姉妹リンク」（`/sister-links`。掲載は Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）、ヘッダーのリンク文言、`google-site-verification` の content。現在値は Knowgic と同一文字列のため、GSC プロパティの意図は人手確認が必要。Service Worker の第2引数は `playgic`。
 - **汎用度**: `[軽微な設定変更で可]`
 
 ### ゲームカタログ

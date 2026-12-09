@@ -4,7 +4,7 @@
 
 新規の静的サイト（`astro-micro-starter` を複製した睡眠・休息・コンディション管理など）を、Cloudflare Pages に出してから検索とアクセス計測を有効にするときのチェックリスト。ダッシュボード操作はブラウザで行う。コード側の受け皿はスターターに入っている。
 
-稼働中の Playgic（`https://playgic.pages.dev`）、Knowgic（`https://knowgic.pages.dev`）、Bodic（`https://diet-tools.pages.dev`）には、この手順をやり直さない。確認用トークンと計測トークンはサイトごとに別に発行する。
+稼働中の Playgic（`https://playgic.pages.dev`）、Knowgic（`https://knowgic.pages.dev`）、Bodic（`https://diet-tools.pages.dev`）には、この手順をやり直さない。3サイトの計測は **Pages の Web Analytics 自動挿入** に揃えており、ソースへ beacon を直書きしない。確認用トークンはサイトごとに別に発行する。新規サイトで手動トークン方式を使うときだけ、下表の `PUBLIC_CF_BEACON_TOKEN` と「Pages 自動挿入オフ」を使う。
 
 スターターで書き換える値:
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 本番 URL | `PUBLIC_SITE_URL`（`.env` または Pages のビルド環境変数） | `https://example.com`。canonical、OGP、`sitemap-index.xml`、`robots.txt` の Sitemap 行がこのオリジンになる |
 | Search Console の確認コード | `PUBLIC_GOOGLE_SITE_VERIFICATION` | `<meta name="google-site-verification">` は出さない |
-| Web Analytics のトークン | `PUBLIC_CF_BEACON_TOKEN` | beacon は出さない。`astro dev` ではトークンがあっても出さない |
+| Web Analytics のトークン | `PUBLIC_CF_BEACON_TOKEN`（新規サイトの手動方式のみ） | 稼働3サイトは Pages 自動挿入を使い、この変数は使わない。手動方式では未設定時 beacon なし。`astro dev` では出さない |
 
 トークンは HTML に出る公開値である。`.env` はコミットしない。`.env.example` の見本 URL は `https://example.com` のままにする。
 
