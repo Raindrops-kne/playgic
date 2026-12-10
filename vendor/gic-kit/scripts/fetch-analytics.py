@@ -1,8 +1,8 @@
 """Cloudflare Web Analytics の直近24時間と7日間を集計し、Markdownで書き出す。
 
-サイトのルートで実行する。`.env` と `reports/` はそのときの作業ディレクトリを使う。
-ホストは --host か .env の ANALYTICS_HOST。未指定では終了する。
---all で姉妹3ホストをまとめて取り、比較レポートも書く。
+作業ディレクトリの `.env` と `reports/` を使う。認証が無いときは隣の bodic / knowgic / playgic を探す。
+個別は --site bodic|knowgic|playgic（または --host）。一括比較は --all。
+個別は reports/sites/<名前>/、一括は reports/all/ に書き、混ぜない。
 Bodic / Knowgic / Playgic の scripts/fetch-analytics.py は、このファイルを呼ぶ薄い入口。
 """
 
@@ -15,22 +15,19 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 DEFAULT_HOST = ""
-SPLIT_BY_HOST = False
+DEFAULT_SITE = ""
 API_URL = "https://api.cloudflare.com/client/v4/graphql"
 ROOT = ""
 ENV_PATH = ""
 JST = timezone(timedelta(hours=9))
 HOST_RE = re.compile(r"^[A-Za-z0-9.-]+$")
-SISTER_HOSTS = (
-    "diet-tools.pages.dev",
-    "knowgic.pages.dev",
-    "playgic.pages.dev",
+SITES = (
+    {"id": "bodic", "host": "diet-tools.pages.dev", "title": "Bodic アクセスレポート", "label": "Bodic"},
+    {"id": "knowgic", "host": "knowgic.pages.dev", "title": "Knowgic アクセスレポート", "label": "Knowgic"},
+    {"id": "playgic", "host": "playgic.pages.dev", "title": "Playgic アクセスレポート", "label": "Playgic"},
 )
-KNOWN_TITLES = {
-    "diet-tools.pages.dev": "Bodic アクセスレポート",
-    "playgic.pages.dev": "Playgic アクセスレポート",
-    "knowgic.pages.dev": "Knowgic アクセスレポート",
-}
+SISTER_HOSTS = tuple(site["host"] for site in SITES)
+KNOWN_TITLES = {site["host"]: site["title"] for site in SITES}
 DEVICE_LABELS = {
     "desktop": "デスクトップ",
     "mobile": "モバイル",
@@ -60,13 +57,63 @@ def require_credentials(values):
     return token, account_id
 
 
+def normalize_site_id(value):
+    if value is None:
+        return ""
+    return str(value).strip().lower()
+
+
+def site_by_id(site_id):
+    key = normalize_site_id(site_id)
+    for site in SITES:
+        if site["id"] == key:
+            return site
+    names = " / ".join(site["id"] for site in SITES)
+    raise SystemExit(f"未知のサイトです: {site_id}。使える名前は {names} です。")
+
+
+def site_by_host(host):
+    for site in SITES:
+        if site["host"] == host:
+            return site
+    return None
+
+
 def resolve_host(cli_host, env_host):
     host = (cli_host or env_host or DEFAULT_HOST).strip()
     if not host:
-        raise SystemExit("集計ホストが未指定です。--host か .env の ANALYTICS_HOST にホスト名を入れてください。--all で3ホスト一括もできます。")
+        raise SystemExit(
+            "集計対象が未指定です。--site bodic（knowgic / playgic）、--host、または --all を指定してください。"
+        )
     if not HOST_RE.fullmatch(host) or ".." in host or host.startswith((".", "-")) or host.endswith((".", "-")):
         raise SystemExit("ホスト名は英数字、ドット、ハイフンだけにしてください。スキームは付けません。")
     return host
+
+
+def reject_conflicting_mode(all_sites, site, host):
+    if all_sites and (site or host):
+        raise SystemExit("--all と --site / --host は同時に指定できません。")
+    if site and host:
+        raise SystemExit("--site と --host は同時に指定できません。")
+
+
+def resolve_target(cli_site, cli_host, env_site, env_host):
+    cli_site = normalize_site_id(cli_site)
+    env_site = normalize_site_id(env_site)
+    cli_host = (cli_host or "").strip()
+    env_host = (env_host or "").strip()
+    reject_conflicting_mode(False, cli_site, cli_host)
+    if cli_site:
+        return site_by_id(cli_site)["host"]
+    if cli_host:
+        return resolve_host(cli_host, "")
+    if env_site:
+        return site_by_id(env_site)["host"]
+    if env_host:
+        return resolve_host(None, env_host)
+    if normalize_site_id(DEFAULT_SITE):
+        return site_by_id(DEFAULT_SITE)["host"]
+    return resolve_host(None, "")
 
 
 def resolve_title(host, cli_title, env_title):
@@ -76,15 +123,63 @@ def resolve_title(host, cli_title, env_title):
     return KNOWN_TITLES.get(host, f"{host} アクセスレポート")
 
 
+def output_slug(host):
+    site = site_by_host(host)
+    if site:
+        return site["id"]
+    return host.replace(".", "-")
+
+
 def default_output(root, host):
-    name = "analytics-report.md"
-    if SPLIT_BY_HOST and host != DEFAULT_HOST:
-        name = "analytics-report-" + host.replace(".", "-") + ".md"
-    return os.path.join(root, "reports", name)
+    return os.path.join(root, "reports", "sites", output_slug(host), "analytics-report.md")
+
+
+def batch_site_output(root, host):
+    return os.path.join(root, "reports", "all", output_slug(host), "analytics-report.md")
 
 
 def comparison_output(root):
-    return os.path.join(root, "reports", "analytics-report-3hosts.md")
+    return os.path.join(root, "reports", "all", "analytics-report-3hosts.md")
+
+
+def env_search_bases(root, script_file):
+    bases = []
+
+    def add(path):
+        path = os.path.abspath(path)
+        if path not in bases:
+            bases.append(path)
+
+    add(os.path.dirname(os.path.abspath(root)))
+    kit_root = os.path.dirname(os.path.dirname(os.path.abspath(script_file)))
+    add(os.path.dirname(kit_root))
+    cursor = os.path.abspath(root)
+    for _ in range(4):
+        parent = os.path.dirname(cursor)
+        if parent == cursor:
+            break
+        add(parent)
+        cursor = parent
+    return bases
+
+
+def credentials_ready(path):
+    if not os.path.isfile(path):
+        return False
+    values = load_env(path)
+    return bool(values.get("CLOUDFLARE_API_TOKEN") and values.get("CLOUDFLARE_ACCOUNT_ID"))
+
+
+def find_env(root):
+    local = os.path.join(root, ".env")
+    if credentials_ready(local):
+        return local
+    for base in env_search_bases(root, __file__):
+        for name in ("bodic", "knowgic", "playgic"):
+            path = os.path.join(base, name, ".env")
+            if credentials_ready(path):
+                return path
+    return local
 
 
 def iso_z(moment):
@@ -221,6 +316,9 @@ def ranked_rows(rows, key):
 
 
 def short_host_label(host):
+    site = site_by_host(host)
+    if site:
+        return site["label"]
     if host.startswith("diet-tools."):
         return "Bodic"
     if host.startswith("knowgic."):
@@ -419,10 +517,11 @@ def write_text(path, text):
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="Cloudflare Web Analytics の直近24時間と7日間を Markdown で書き出す。")
-    parser.add_argument("--host", help="集計する requestHost。未指定時は .env または環境変数の ANALYTICS_HOST、それも空なら既定ホスト。")
-    parser.add_argument("--all", action="store_true", help="姉妹3ホスト（diet-tools / knowgic / playgic）をまとめて取得し、比較レポートも書く。")
+    parser.add_argument("--site", help="サイト名。bodic / knowgic / playgic。個別レポートを reports/sites/<名前>/ に書く。")
+    parser.add_argument("--host", help="集計する requestHost。サイト名が無いホスト向け。--site とは同時に指定しない。")
+    parser.add_argument("--all", action="store_true", help="bodic・knowgic・playgic をまとめて取得し、reports/all/ に比較と個別を書く。")
     parser.add_argument("--title", help="レポートの見出し。未指定時はホストに応じた名前。--all では無視する。")
-    parser.add_argument("--output", help="書き出し先のパス。未指定時は reports/ 配下。--all では比較レポートのパス。")
+    parser.add_argument("--output", help="単体ではそのレポート、--all では比較レポートのパス。未指定時は reports/sites または reports/all。")
     return parser.parse_args(argv)
 
 
@@ -430,10 +529,11 @@ def main(argv=None):
     global ROOT, ENV_PATH
     if not ROOT:
         ROOT = os.getcwd()
-    ENV_PATH = os.path.join(ROOT, ".env")
     args = parse_args(argv)
-    if args.all and args.host:
-        raise SystemExit("--all と --host は同時に指定できません。")
+    reject_conflicting_mode(args.all, args.site, args.host)
+    ENV_PATH = find_env(ROOT)
+    if os.path.abspath(ENV_PATH) != os.path.abspath(os.path.join(ROOT, ".env")):
+        print(f"認証ファイル: {ENV_PATH}")
     values = load_env(ENV_PATH)
     token, account_id = require_credentials(values)
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -449,9 +549,7 @@ def main(argv=None):
             account = fetch_account(token, account_id, host, windows)
             title = resolve_title(host, None, "")
             report, host_summary = build_report(title, host, fetched, windows, account)
-            individual = default_output(ROOT, host) if SPLIT_BY_HOST else os.path.join(
-                ROOT, "reports", "analytics-report-" + host.replace(".", "-") + ".md"
-            )
+            individual = batch_site_output(ROOT, host)
             write_text(individual, report)
             print(f"[{short_host_label(host)}] " + " / ".join(host_summary))
             print(f"書き出し: {individual}")
@@ -463,7 +561,12 @@ def main(argv=None):
         print(f"書き出し: {output}")
         return
 
-    host = resolve_host(args.host, values.get("ANALYTICS_HOST", "") or os.environ.get("ANALYTICS_HOST", ""))
+    host = resolve_target(
+        args.site,
+        args.host,
+        values.get("ANALYTICS_SITE", "") or os.environ.get("ANALYTICS_SITE", ""),
+        values.get("ANALYTICS_HOST", "") or os.environ.get("ANALYTICS_HOST", ""),
+    )
     title = resolve_title(host, args.title, values.get("ANALYTICS_TITLE", ""))
     output = args.output or default_output(ROOT, host)
     account = fetch_account(token, account_id, host, windows)

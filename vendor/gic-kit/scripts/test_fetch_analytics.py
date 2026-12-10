@@ -1,6 +1,7 @@
 """fetch-analytics.py のホスト解決と Markdown 組み立てを、API を呼ばずに確認する。"""
 
 import importlib.util
+import os
 import unittest
 from pathlib import Path
 
@@ -34,9 +35,8 @@ class ResolveTests(unittest.TestCase):
             analytics.resolve_host(None, "")
         self.assertEqual(analytics.resolve_host("example.pages.dev", ""), "example.pages.dev")
         self.assertEqual(analytics.resolve_title("diet-tools.pages.dev", None, ""), "Bodic アクセスレポート")
-        output = analytics.default_output(str(ROOT), "example.pages.dev")
-        self.assertTrue(output.endswith("analytics-report.md"))
-        self.assertFalse(output.endswith("analytics-report-example-pages-dev.md"))
+        output = analytics.default_output(str(ROOT), "example.pages.dev").replace("\\", "/")
+        self.assertTrue(output.endswith("reports/sites/example-pages-dev/analytics-report.md"))
 
     def test_cli_host_overrides_env(self):
         self.assertEqual(analytics.resolve_host("playgic.pages.dev", "knowgic.pages.dev"), "playgic.pages.dev")
@@ -46,8 +46,8 @@ class ResolveTests(unittest.TestCase):
     def test_env_host_and_custom_title(self):
         self.assertEqual(analytics.resolve_host(None, "example.pages.dev"), "example.pages.dev")
         self.assertEqual(analytics.resolve_title("example.pages.dev", None, "Example アクセスレポート"), "Example アクセスレポート")
-        output = analytics.default_output(str(ROOT), "playgic.pages.dev")
-        self.assertTrue(output.endswith("analytics-report.md"))
+        output = analytics.default_output(str(ROOT), "playgic.pages.dev").replace("\\", "/")
+        self.assertTrue(output.endswith("reports/sites/playgic/analytics-report.md"))
 
     def test_rejects_unsafe_host(self):
         for host in ("https://playgic.pages.dev", 'playgic.pages.dev" }', "play gic", "..pages.dev"):
@@ -59,8 +59,35 @@ class ResolveTests(unittest.TestCase):
             analytics.SISTER_HOSTS,
             ("diet-tools.pages.dev", "knowgic.pages.dev", "playgic.pages.dev"),
         )
-        self.assertTrue(analytics.comparison_output(str(ROOT)).endswith("analytics-report-3hosts.md"))
+        comparison = analytics.comparison_output(str(ROOT)).replace("\\", "/")
+        self.assertTrue(comparison.endswith("reports/all/analytics-report-3hosts.md"))
         self.assertEqual(analytics.short_host_label("diet-tools.pages.dev"), "Bodic")
+
+    def test_site_flag_and_separate_outputs(self):
+        self.assertEqual(analytics.site_by_id("Bodic")["host"], "diet-tools.pages.dev")
+        self.assertEqual(analytics.resolve_target("knowgic", None, "", ""), "knowgic.pages.dev")
+        self.assertEqual(analytics.resolve_target("playgic", None, "", ""), "playgic.pages.dev")
+        self.assertEqual(analytics.resolve_target(None, "playgic.pages.dev", "bodic", ""), "playgic.pages.dev")
+        self.assertEqual(analytics.resolve_target(None, None, "bodic", "knowgic.pages.dev"), "diet-tools.pages.dev")
+        with self.assertRaises(SystemExit):
+            analytics.resolve_target("bodic", "playgic.pages.dev", "", "")
+        with self.assertRaises(SystemExit):
+            analytics.resolve_target("nope", None, "", "")
+        with self.assertRaises(SystemExit):
+            analytics.reject_conflicting_mode(True, "bodic", None)
+        root = str(ROOT)
+        single = analytics.default_output(root, "diet-tools.pages.dev").replace("\\", "/")
+        batch = analytics.batch_site_output(root, "knowgic.pages.dev").replace("\\", "/")
+        self.assertTrue(single.endswith("reports/sites/bodic/analytics-report.md"))
+        self.assertTrue(batch.endswith("reports/all/knowgic/analytics-report.md"))
+        self.assertNotIn("/sites/", batch)
+        self.assertNotIn("/all/", single)
+
+    def test_env_search_reaches_projects_from_worktree(self):
+        root = os.path.join("C:\\", "Users", "ryota", "projects", "_analytics-cleanup", "bodic")
+        script = os.path.join(root, "vendor", "gic-kit", "scripts", "fetch-analytics.py")
+        bases = [path.replace("\\", "/") for path in analytics.env_search_bases(root, script)]
+        self.assertIn("C:/Users/ryota/projects", bases)
 
     def test_report_sections(self):
         windows = {

@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-10
 
-世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` は `PUBLIC_SITE_URL` が無いときこの URL を `site` に使う。`@astrojs/sitemap` が `sitemap-index.xml` を出力し、`public/robots.txt` の Sitemap は `https://playgic.pages.dev/sitemap-index.xml`。`gic-kit` は `file:./vendor/gic-kit`（公開 kit `09758c4` から同梱同期）。GitHub パッケージ参照は private のため Pages では使わない。
+世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` は `PUBLIC_SITE_URL` が無いときこの URL を `site` に使う。`@astrojs/sitemap` が `sitemap-index.xml` を出力し、`public/robots.txt` の Sitemap は `https://playgic.pages.dev/sitemap-index.xml`。`gic-kit` は `file:./vendor/gic-kit`（`cursor/analytics-sites` の `46cca0f` から同梱同期）。GitHub パッケージ参照は private のため Pages では使わない。
 
 ## 画面
 
@@ -136,7 +136,7 @@
 - `DocumentHead` に `ogImage`（`/og-image.png`）、`twitterCard=summary_large_image`、`appleTouchIcon=/icons/apple-touch-icon.png` を渡す。`public/og-image.png` は 1200×630。`public/icons/` に apple-touch（180）と 192/512 PNG がある。
 - `public/sw.js` のキャッシュ名は `playgic-static-v2`。HTML・JS・CSS は `cache: 'no-store'` のネットワーク優先で、失敗したときだけ Cache Storage に戻る。`install` で `skipWaiting`、`activate` で現行以外のキャッシュを削除して `clients.claim` する。登録は本番ビルドだけ、`updateViaCache: 'none'`。既に制御中のページは、新しいワーカーが制御を取ったあと 1 回だけ再読み込みする。開発サーバーは登録せず、既存のワーカーを解除して Cache Storage だけを消す。`localStorage` は触らない。
 - `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。icons は 192/512 PNG と favicon.svg。
-- `scripts/fetch-analytics.py` は `vendor/gic-kit/scripts/fetch-analytics.py`（無ければ隣の `../gic-kit`）へ委譲する入口。既定ホストは `playgic.pages.dev`。週次の3ホスト比較は `--all`。
+- `scripts/fetch-analytics.py` は `vendor/gic-kit/scripts/fetch-analytics.py`（無ければ隣の `../gic-kit`）へ委譲する入口。引数なし、または `--site playgic` は `reports/sites/playgic/analytics-report.md`。`--site bodic` / `--site knowgic` も個別ディレクトリ。週次の3サイト比較は `--all`（`reports/all/analytics-report-3hosts.md` と `reports/all/<名前>/`）。
 - `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、空の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `ANALYTICS_HOST`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
 - `.gitignore` は `.env`、`.venv/`、`data-staging/`、`__pycache__/` を除外する。
 
