@@ -20,5 +20,11 @@
     "./components/SiteMain.astro": "./components/SiteMain.astro",
     "./components/SkipLink.astro": "./components/SkipLink.astro",
     "./components/ModalDialog.astro": "./components/ModalDialog.astro"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
