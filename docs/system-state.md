@@ -1,8 +1,8 @@
 # Playgic システム現状
 
-最終更新: 2026-12-04
+最終更新: 2026-12-10
 
-世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` は `PUBLIC_SITE_URL` が無いときこの URL を `site` に使う。`@astrojs/sitemap` が `sitemap-index.xml` を出力し、`public/robots.txt` の Sitemap は `https://playgic.pages.dev/sitemap-index.xml`。
+世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` は `PUBLIC_SITE_URL` が無いときこの URL を `site` に使う。`@astrojs/sitemap` が `sitemap-index.xml` を出力し、`public/robots.txt` の Sitemap は `https://playgic.pages.dev/sitemap-index.xml`。`gic-kit` は `file:./vendor/gic-kit`（公開 kit `09758c4` から同梱同期）。GitHub パッケージ参照は private のため Pages では使わない。
 
 ## 画面
 
