@@ -11,11 +11,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "collect:fetch": "python scripts/auto_collect.py --mode fetch",
-    "collect:format": "python scripts/auto_collect.py --mode format",
-    "collect:merge": "python scripts/auto_collect.py --mode merge",
-    "collect:all": "python scripts/auto_collect.py --mode all"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "gic-kit": "file:./vendor/gic-kit",

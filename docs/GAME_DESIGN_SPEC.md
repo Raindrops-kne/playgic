@@ -91,7 +91,7 @@ AIのひとことと吹き出しは出さない。`playAiBeat` の `line` は型
 6. 変則を読むなら `readRuleset` と `onRuleset`。切替は `variant` 文字列があれば筐体が出す。
 7. 見た目は第2節の部品を使う。新しい色はライトとダークの両方で、未選択状態のコントラストを確認する。
 8. 効果音は `playSound`。決着は `showResult` / `saveResult`。記録の種類は `scoreType`（`wins` / `high` / `low`）に合わせる。
-9. `docs/system-state.md` の収録表と、変則・操作・保存の記述を実装に合わせる。部品を足したときは同文書の転用カタログと `docs/template-catalog.md` も更新する。
+9. `docs/system-state.md` の収録表と、変則・操作・保存の記述を実装に合わせる。部品を足したときは同文書の転用カタログと `docs/parts-catalog.md` も更新する。
 10. `npm run test` と `npm run build` が通ることを確認する。
 
 ファイルの置き場所は変えない。ロジックと画面は `src/games/<slug>/`、ページへの取り付けは `src/components/games/`、全ゲーム共通の筐体は `src/pages/games/[slug].astro` と `src/components/game-ui/cabinet.ts`。

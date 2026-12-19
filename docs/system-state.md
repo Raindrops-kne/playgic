@@ -1,6 +1,6 @@
 # Playgic システム現状
 
-最終更新: 2026-12-10
+最終更新: 2026-12-19
 
 世界各国のダイス、ボードゲーム、数字パズルを遊ぶ静的サイト。公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` は `PUBLIC_SITE_URL` が無いときこの URL を `site` に使う。`@astrojs/sitemap` が `sitemap-index.xml` を出力し、`public/robots.txt` の Sitemap は `https://playgic.pages.dev/sitemap-index.xml`。`gic-kit` は `file:./vendor/gic-kit`（`cursor/analytics-sites` の `46cca0f` から同梱同期）。GitHub パッケージ参照は private のため Pages では使わない。
 
@@ -10,8 +10,6 @@
 - `/games/[slug]` … `src/data/games.ts` の `GAMES` から静的生成。ページは `100dvh`・`overflow: hidden` の3段。上段は高さ 48px の木枠で、一覧へ戻る、ゲーム名、`#game-hud`（`.status-line` をチップと数字バッジに写す。手番は「あなた」「AI」「先手」「後手」などの名前。幅が足りないときは「変則」「自動」と後ろの補助チップから隠し、文言は1文字に縮めない）、対戦ゲームだけ AI / 2人のアイコン切替、全ゲームのテンポ（普 / 速）、`GameMeta.variant` があるゲームだけの定番 / 変則（定 / 変）、サウンド、ライト / ダーク、`ガイド`。中段は緑のフェルト（`#table-felt`）に木枠の縁。対戦ゲームとブラックジャックは、陰影つきの SVG アバター（`idle` / `thinking` / `surprised` / `win`）と手番の光。ダイス、駒、トランプは陰影とハイライトのある SVG。着手・反転・獲得・得点には着地、光、数値ポップと、対応する効果音を出す。盤面は `#game-root`。単一の盤はフェルトの左右中央、上下も中央に置く。ヤッツィー、ジェネララ、マンカラ、ソリティア、フリーセル、ゴルフは横並びの幅を保つ。下段は高さ 64px の木枠（マッチングナンバーズは 96px）の `#game-controls` で、各ゲームの `.row-actions` を中央へ寄せる。幅 640px 以下でも上段 48px・下段 64px（マッチングナンバーズは 96px）を保つ。上段のゲーム名には `min-width: 0` を付け、省略記号では切らない。幅 640px 以下はタイトルを少し小さくし、上段右のボタン間隔と寸法を詰める。入りきらない状態チップは、補助表示から順に丸ごと隠す。幅 640px 以下の上段アイコンは 22px、480px 以下は 18px。幅 400px 以下は `barTitle` があるゲームで短い名前を出す（シップ・キャプテン・クルーは「シップ船長」）。分数は `n/m` のまま残す。右端のボタンまで1行に収める。下段ボタンは縮小してその高さに収める。下段のボタンは盤面用の `.c4` の幅やグリッドを継がず、文字は省略記号で切らない。ヤッツィーのサイコロ5個は1行、マッチングナンバーズの9列は左右に余白を残して枠内中央に置く。トップのカテゴリタブは、1040px 以下ではラベルを折らずに折り返す。はみ出す盤面はフェルトの中央を基準に縮小する。サイト共通ヘッダーとフッターはこのページでは出さない。ルール、操作、説明・記録・関連4件は `ガイド` のダイアログ内タブ。背景クリックでも閉じる。関連は同じカテゴリを優先し、タグはカテゴリと `versus` / `solo`。終了時は `#game-end` のオーバーレイ（紙吹雪、もう一度遊ぶ、結果をコピー）。AI の手番は `playAiBeat` が思考、対象のハイライト、反映の順で止め、その間プレイヤー操作を止める。ひとことと吹き出しは出さない。`<title>` は `ゲーム名 | Playgic`。meta description は各ゲームの `description`。canonical、`og:url`、`VideoGame` の `url` は同じ `https://playgic.pages.dev/games/<slug>/`。OGP はトップと同じ5項目と Twitter card。JSON-LD は `WebSite` と `VideoGame`。
 - `/privacy` `/disclaimer` `/contact` … 法務。問い合わせフォームとメールアドレスは未設置。フッターからリンクする。
 - `/sister-links` … 姉妹リンク。Knowgic（`https://knowgic.pages.dev`、出典つきの豆知識図鑑）、Bodic（`https://diet-tools.pages.dev`、登録不要のカラダ計算機）、Playgic（`https://playgic.pages.dev`、ブラウザで遊ぶ世界のゲーム）を一覧にする。いま開いているサイトは「このサイト」と書き、外へのリンクは出さない。通常画面のフッター末尾に「姉妹リンク」のテキストリンクが1つある。`/games/[slug]` はサイトヘッダーとフッターを出さない。
-
-広告枠、おすすめ商品、スライダー、比較バーはリポジトリに残っているが、どの画面にも載せていない。
 
 ## 収録ゲーム（56）
 
@@ -107,25 +105,7 @@
 ## データ
 
 - `src/data/site.ts` … `Playgic`、タグライン「紙面のように遊ぶ、世界のゲーム」、テーマカラー `#FAF8F5`、`STORAGE_PREFIX` `playgic_`
-- `src/data/recommendations.ts` と `src/data/entries/` はスターターの見本のまま。画面には出さない。
-
-## 収集
-
-- `scripts/auto_collect.py` のモードは `fetch`、`format`、`merge`、`all`。既定の件数は 3。Playgic のゲームページはこのパイプラインを使わない。
-- カテゴリ、検索語、Wikipedia の URL、User-Agent、モデル名、類似度、出力先は `scripts/collect.config.json`。本文の型は `scripts/content.schema.json`。プロンプトは `scripts/collect.prompt.txt`。
-- 初期カテゴリは `reference` と `notes`。`src/data/entries/` はプレースホルダーのまま。
-- npm script は `collect:fetch`、`collect:format`、`collect:merge`、`collect:all`。
-- `.github/workflows/auto-collect.yml` は `workflow_dispatch` だけが有効。`schedule` の cron はコメントアウトしてある。
-
-## 新サイトで収集を有効にする
-
-1. `scripts/collect.config.json` の `userAgent`、`wikipedia`、`categories` をサイトの題材に変える。
-2. `scripts/content.schema.json` と `scripts/collect.prompt.txt` を、そのサイトの型に変える。
-3. `src/data/entries/` のプレースホルダーを実データに差し替えるか、空配列にする。
-4. `python -m venv .venv` のあと、`.venv` で `python -m pip install -r scripts/requirements.txt` を実行する。`.env.example` を `.env` にコピーし、`GEMINI_API_KEY` を書く。`.env` はコミットしない。
-5. GitHub の Actions secrets に `GEMINI_API_KEY` を登録する。
-6. リポジトリの Settings → Actions → General → Workflow permissions を Read and write permissions にする。
-7. 手動実行は Actions の Auto collect content。定期実行は `.github/workflows/auto-collect.yml` の `schedule` と `cron` のコメントを外してから有効になる。
+- `src/data/games.ts` … 収録ゲームのメタデータ
 
 ## 設定
 
@@ -137,17 +117,17 @@
 - `public/sw.js` のキャッシュ名は `playgic-static-v2`。HTML・JS・CSS は `cache: 'no-store'` のネットワーク優先で、失敗したときだけ Cache Storage に戻る。`install` で `skipWaiting`、`activate` で現行以外のキャッシュを削除して `clients.claim` する。登録は本番ビルドだけ、`updateViaCache: 'none'`。既に制御中のページは、新しいワーカーが制御を取ったあと 1 回だけ再読み込みする。開発サーバーは登録せず、既存のワーカーを解除して Cache Storage だけを消す。`localStorage` は触らない。
 - `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。icons は 192/512 PNG と favicon.svg。
 - `scripts/fetch-analytics.py` は `vendor/gic-kit/scripts/fetch-analytics.py`（無ければ隣の `../gic-kit`）へ委譲する入口。引数なし、または `--site playgic` は `reports/sites/playgic/analytics-report.md`。`--site bodic` / `--site knowgic` も個別ディレクトリ。週次の3サイト比較は `--all`（`reports/all/analytics-report-3hosts.md` と `reports/all/<名前>/`）。
-- `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、空の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `ANALYTICS_HOST`、`GEMINI_API_KEY=your_api_key_here`。実キーは無い。
+- `.env.example` は `PUBLIC_SITE_URL=https://example.com`、`PUBLIC_ENABLE_ADS=false`、空の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `ANALYTICS_SITE` / `ANALYTICS_HOST`。実キーは無い。
 - `.gitignore` は `.env`、`.venv/`、`data-staging/`、`__pycache__/` を除外する。
 
 ## 7. 転用可能な部品・機能カタログ（Reusable Modules）
 
-2026-12-04 時点。使い方の手順は `docs/template-catalog.md`。3サイト共通の骨組みはリポジトリ内の `vendor/gic-kit`（`package.json` の `file:./vendor/gic-kit`）にある。
+2026-12-19 時点。使い方の手順は `docs/parts-catalog.md`。3サイト共通の骨組みはリポジトリ内の `vendor/gic-kit`（`package.json` の `file:./vendor/gic-kit`）にある。
 
 ### 姉妹サイト共通キット
 
 - **部品名・機能概要**: 文書ヘッド、スキップリンク、ヘッダー枠、メイン、フッター、ダイアログ要素、姉妹リンク一覧。端末保存、レンジ同期、クリップボード、文書タイトル、WebSite の JSON-LD、Service Worker 登録、ホーム画面追加の判定。
-- **関連ファイル一式**: `vendor/gic-kit`、`src/layouts/BaseLayout.astro`、`src/pages/sister-links.astro`、`src/utils/addons/storage.ts`、`src/components/addons/SliderField.astro`、`src/games/shared/shell.ts`、`src/styles/global.css`、`astro.config.mjs`
+- **関連ファイル一式**: `vendor/gic-kit`、`src/layouts/BaseLayout.astro`、`src/pages/sister-links.astro`、`src/utils/addons/storage.ts`、`src/games/shared/shell.ts`、`src/styles/global.css`、`astro.config.mjs`
 - **移植時の差し替えポイント**: 依存は `vendor/gic-kit`（`file:./vendor/gic-kit`）。`src/styles/global.css` の `@source "../../vendor/gic-kit"`。`astro.config.mjs` は `resolve.preserveSymlinks`。姉妹一覧は `SISTER_SITES`（Knowgic `https://knowgic.pages.dev`、Bodic `https://diet-tools.pages.dev`、Playgic `https://playgic.pages.dev`）。フッターの導線は `SISTER_FOOTER_LINK`（`/sister-links`、ラベル「姉妹リンク」）。見た目は `preset="playgic"` または `style`。保存接頭辞は `playgic_`。Service Worker は `bindServiceWorker(production, 'playgic')`。テーマの先行スクリプトのキーは `playgic_theme`。
 - **汎用度**: `[軽微な設定変更で可]`
 
@@ -277,68 +257,12 @@
 - **移植時の差し替えポイント**: 接頭辞。現在値は `playgic_`。キーの後半は `[a-z0-9_]+`。
 - **汎用度**: `[軽微な設定変更で可]`
 
-### 広告枠
+### 関連ゲーム
 
-- **部品名・機能概要**: `PUBLIC_ENABLE_ADS === "true"` のときだけ枠を描画する。画面には未配置。
-- **関連ファイル一式**: `src/components/AdSlot.astro`
-- **移植時の差し替えポイント**: 環境変数名、`slotId`、枠内に貼るタグ。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### おすすめ商品
-
-- **部品名・機能概要**: 有効な URL のボタンだけを出し、0件なら非表示。画面には未配置。
-- **関連ファイル一式**: `src/components/RecommendedItems.astro`、`src/data/recommendations.ts`
-- **移植時の差し替えポイント**: 商品名、説明、`groups`、リンクの URL。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### 数値とスライダー
-
-- **部品名・機能概要**: 数値欄とレンジの双方向更新。画面には未配置。
-- **関連ファイル一式**: `src/components/addons/SliderField.astro`
-- **移植時の差し替えポイント**: `id`、ラベル、単位、最小、最大、刻み。強調色は `THEME_COLOR`。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### 関連項目
-
-- **部品名・機能概要**: 共通タグと同じカテゴリの重みで、次に見せる項目を選ぶ。画面は未使用。
-- **関連ファイル一式**: `src/utils/addons/related-items.ts`、`src/utils/__tests__/related-items.test.ts`
+- **部品名・機能概要**: 共通タグと同じカテゴリの重みで、次に見せるゲームを選ぶ。ゲームページのガイドが関連4件を出す。
+- **関連ファイル一式**: `src/utils/addons/related-items.ts`、`src/utils/__tests__/related-items.test.ts`、`src/pages/games/[slug].astro`
 - **移植時の差し替えポイント**: `id`、`tags`、`category`。リンク先のパスは呼び出し側。
 - **汎用度**: `[そのまま移植可]`
-
-### 倍率換算
-
-- **部品名・機能概要**: 入力 × 倍率を表示用の数値と、`{value}` を置き換えた文面にする。画面は未使用。
-- **関連ファイル一式**: `src/utils/addons/scale.ts`、`src/utils/__tests__/scale.test.ts`
-- **移植時の差し替えポイント**: `multiplier`、`resultTemplate`、`basis` のキー名、`template`。
-- **汎用度**: `[そのまま移植可]`
-
-### 比較バー
-
-- **部品名・機能概要**: 最大値を 100% にした横棒。画面には未配置。
-- **関連ファイル一式**: `src/components/addons/ComparisonBars.astro`、`src/utils/addons/comparison.ts`、`src/utils/__tests__/comparison.test.ts`
-- **移植時の差し替えポイント**: `label`、`value`、`unit`、`heading`。`%` と `℃` は数値にスペースを入れない。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### 閲覧進捗とお気に入り
-
-- **部品名・機能概要**: id の配列を閲覧済みとお気に入りとして読み書きする。連続日数は、渡した日付が前日なら加算する。画面は未使用。
-- **関連ファイル一式**: `src/utils/addons/progress.ts`、`src/utils/addons/storage.ts`、`src/utils/__tests__/progress.test.ts`
-- **移植時の差し替えポイント**: 接頭辞。キー名は `seen_ids` と `favorite_ids`。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### コンテンツ収集パイプライン
-
-- **部品名・機能概要**: Wikipedia から一次ソースを集め、Gemini の structured output でスキーマどおりの JSON にし、`slug`・類似度・型を通過したものだけ本番 JSON へ追記する。
-- **関連ファイル一式**: `scripts/auto_collect.py`、`scripts/collect.config.json`、`scripts/content.schema.json`、`scripts/collect.prompt.txt`、`scripts/requirements.txt`、`package.json`、`.env.example`、`src/data/entries/*.json`、`src/utils/__tests__/entries.test.ts`
-- **移植時の差し替えポイント**: `userAgent` の URL、カテゴリ id と JSON ファイル名と `idPrefix`、検索語、`GEMINI_API_KEY`、モデル名 `gemini-2.5-flash`、`responseSchema`、文字数、`data-staging/raw_sources.json` と `candidates.json`。類似度は 0.75。
-- **汎用度**: `[軽微な設定変更で可]`
-
-### GitHub Actions の収集
-
-- **部品名・機能概要**: 手動実行で収集し、差分があるときだけテストとビルドのあとコミットする。定期実行の cron はコメントアウトしてある。
-- **関連ファイル一式**: `.github/workflows/auto-collect.yml`、`scripts/auto_collect.py`、`scripts/requirements.txt`、`package-lock.json`
-- **移植時の差し替えポイント**: secret 名 `GEMINI_API_KEY`、cron、`count` の既定 3、コミット対象（`src/data` と `docs/system-state.md`）、コミットメッセージ。secret の値はワークフローに書かない。
-- **汎用度**: `[軽微な設定変更で可]`
 
 ### 法務ページ
 
