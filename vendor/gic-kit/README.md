@@ -2,17 +2,21 @@
 
 姉妹サイトで使い回す画面部品、端末保存、アクセスレポート取得の置き場。新規サイトの土台は `astro-micro-starter`。ここには、必要なものだけを後から取り込む。
 
-依存の宣言（各サイトの `package.json`）:
+稼働中の `bodic` / `knowgic` / `playgic` は、各サイトの `package.json` で次を使う。本番ビルドの正はこの vendor コピー。
+
+```json
+"gic-kit": "file:./vendor/gic-kit"
+```
+
+隣ディレクトリでの開発用として、次の宣言も使える。パッケージは非公開で、npm には出していない。
 
 ```json
 "gic-kit": "file:../gic-kit"
 ```
 
-`gic-kit` は隣のディレクトリに置く。パッケージは非公開で、npm には出していない。
-
 ## 取り込み時の Vite と Tailwind
 
-`astro.config.mjs` の `vite` に次を足す。`preserveSymlinks` が無いと、`file:` 依存の解決先が実体ディレクトリに変わり、Tailwind の走査パスとずれる。`server.fs.allow` は開発サーバーがキットのファイルを読めるようにする。
+`astro.config.mjs` の `vite` に次を足す。`preserveSymlinks` が無いと、`file:` 依存の解決先が実体ディレクトリに変わり、Tailwind の走査パスとずれる。`server.fs.allow` は開発サーバーがキットのファイルを読めるようにする。隣ディレクトリ参照のときだけ `allow: ['..']` が要る。vendor 参照ではサイト内の `vendor/gic-kit` を読む。
 
 ```js
 vite: {
@@ -22,14 +26,21 @@ vite: {
 }
 ```
 
-`src/styles/global.css` の先頭付近:
+`src/styles/global.css` の先頭付近。本番の vendor 参照:
+
+```css
+@import "tailwindcss";
+@source "../../vendor/gic-kit";
+```
+
+隣ディレクトリでの開発用:
 
 ```css
 @import "tailwindcss";
 @source "../../../gic-kit";
 ```
 
-`@source` は、キット内のクラス名を生成 CSS に含めるための指定。サイト側の CSS から `gic-kit` ディレクトリまでの相対パスにする。上の例は `src/styles/global.css` から見て `../../` でリポジトリルート、もう一つ上で隣の `gic-kit`。
+`@source` は、キット内のクラス名を生成 CSS に含めるための指定。サイト側の CSS からキット実体までの相対パスにする。vendor の例は `src/styles/global.css` から見て `../../vendor/gic-kit`。隣ディレクトリの例は `../../` でリポジトリルート、もう一つ上で隣の `gic-kit`。
 
 ## 部品
 
@@ -141,3 +152,5 @@ python scripts/fetch-analytics.py --all
 ```
 
 組み立てだけ確認するときは `python scripts/test_fetch_analytics.py`。このコマンドは API を呼ばない。
+
+Windows でターミナルを開かずに実行するときは `scripts/bat/` を使う。一括は `analytics-all.bat`。サイト別は `analytics-bodic.bat`、`analytics-knowgic.bat`、`analytics-playgic.bat`。ショートカットの作り方、出力の読み方、認証、失敗したときの確認は `docs/analytics-guide.md`。
