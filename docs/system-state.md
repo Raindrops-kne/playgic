@@ -112,7 +112,7 @@
 - パッケージ名 `playgic`。Astro、Tailwind CSS 4（Vite プラグイン）、`@astrojs/sitemap`、Vitest。Node `>=22.23.4`。
 - 公開 URL は `https://playgic.pages.dev`。`astro.config.mjs` の `site` は `PUBLIC_SITE_URL` が無いときこの値。ビルドは `@astrojs/sitemap` で `sitemap-index.xml` を出す。
 - `src/layouts/BaseLayout.astro` の `<head>` に `google-site-verification` があり、content は `N1OwlLj1AeqrEHvMDSGzpEjWJ5LrVz0k-2YaGB0U_Mk`。全ページに出る。
-- ソースの `BaseLayout` に計測ビーコンは無い。本番 HTML には Cloudflare Pages の Web Analytics 自動挿入を使う（姉妹3サイト共通方針）。トークン値は文書に書かない。Cookie は使わない。`astro dev` ではビーコンを出さない。全ページがこのレイアウトを使う。Service Worker は別オリジンのリクエストを扱わない。未知パスは `src/pages/404.astro`（ビルド後 `404.html`）で HTTP 404 にする。
+- ソースの `BaseLayout` に計測ビーコンは無い。Web Analytics は有効で、本番 HTML には Cloudflare Pages の自動挿入でビーコンが入る（姉妹3サイト共通方針）。トークン値は文書に書かない。Cookie は使わない。`astro dev` ではビーコンを出さない。全ページがこのレイアウトを使う。Service Worker は別オリジンのリクエストを扱わない。未知パスは `src/pages/404.astro`（ビルド後 `404.html`）で HTTP 404 にする。
 - `DocumentHead` に `ogImage`（`/og-image.png`）、`twitterCard=summary_large_image`、`appleTouchIcon=/icons/apple-touch-icon.png` を渡す。`public/og-image.png` は 1200×630。`public/icons/` に apple-touch（180）と 192/512 PNG がある。
 - `public/sw.js` のキャッシュ名は `playgic-static-v2`。HTML・JS・CSS は `cache: 'no-store'` のネットワーク優先で、失敗したときだけ Cache Storage に戻る。`install` で `skipWaiting`、`activate` で現行以外のキャッシュを削除して `clients.claim` する。登録は本番ビルドだけ、`updateViaCache: 'none'`。既に制御中のページは、新しいワーカーが制御を取ったあと 1 回だけ再読み込みする。開発サーバーは登録せず、既存のワーカーを解除して Cache Storage だけを消す。`localStorage` は触らない。
 - `public/manifest.webmanifest` の name は Playgic、`theme_color` は `#FAF8F5`。icons は 192/512 PNG と favicon.svg。
