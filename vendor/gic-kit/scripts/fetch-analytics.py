@@ -1,7 +1,7 @@
 """Cloudflare Web Analytics の直近24時間と7日間を集計し、Markdownで書き出す。
 
-作業ディレクトリの `.env` を使う。認証が無いときは隣の bodic / knowgic / playgic を探す。
-レポートの既定出力先は親フォルダ `projects/reports`。作業ディレクトリや各サイトの ROOT には依存しない。
+認証の正はキット本体の `.env`。キットに無いときは隣の bodic / knowgic / playgic を探す。
+レポートの既定出力先はキット本体の `gic-kit/reports`。作業ディレクトリ、vendor、各サイトの ROOT には依存しない。
 個別は --site bodic|knowgic|playgic（または --host）。一括比較は --all。
 個別は reports/sites/<名前>/、一括は reports/all/ に書き、混ぜない。
 Bodic / Knowgic / Playgic の scripts/fetch-analytics.py は、このファイルを呼ぶ薄い入口。
@@ -19,6 +19,7 @@ DEFAULT_HOST = ""
 DEFAULT_SITE = ""
 API_URL = "https://api.cloudflare.com/client/v4/graphql"
 FALLBACK_PROJECTS = r"c:\Users\ryota\projects"
+FALLBACK_KIT = r"c:\Users\ryota\projects\gic-kit"
 ROOT = ""
 ENV_PATH = ""
 JST = timezone(timedelta(hours=9))
@@ -148,8 +149,16 @@ def projects_root(script_file=None):
     return FALLBACK_PROJECTS
 
 
+def kit_home(script_file=None):
+    projects = projects_root(script_file)
+    candidate = os.path.join(projects, "gic-kit")
+    if os.path.isdir(candidate):
+        return candidate
+    return FALLBACK_KIT
+
+
 def reports_root(script_file=None):
-    return os.path.join(projects_root(script_file), "reports")
+    return os.path.join(kit_home(script_file), "reports")
 
 
 def default_output(root, host):
@@ -193,6 +202,9 @@ def credentials_ready(path):
 
 
 def find_env(root):
+    kit_env = os.path.join(kit_home(), ".env")
+    if credentials_ready(kit_env):
+        return kit_env
     local = os.path.join(root, ".env")
     if credentials_ready(local):
         return local
@@ -201,6 +213,8 @@ def find_env(root):
             path = os.path.join(base, name, ".env")
             if credentials_ready(path):
                 return path
+    if os.path.isfile(kit_env):
+        return kit_env
     return local
 
 

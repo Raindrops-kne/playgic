@@ -115,13 +115,13 @@ import SisterLinksList from 'gic-kit/components/SisterLinksList.astro';
 
 ## アクセスレポート
 
-直近24時間と直近7日間。訪問数は `sum.visits`、ページビューは `count`。国別（日本と海外）、人気ページ上位15件、参照元上位10件、デバイス別。API トークンとアカウント ID は `.env` の `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`。値はこのリポジトリに書かない。`.env.example` は空。`.env` は `.gitignore` にある。レポートは親フォルダの `c:\Users\ryota\projects\reports` に書き、どのリポジトリにも入れない。
+直近24時間と直近7日間。訪問数は `sum.visits`、ページビューは `count`。国別（日本と海外）、人気ページ上位15件、参照元上位10件、デバイス別。API トークンとアカウント ID は `gic-kit/.env` の `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`。値はこのリポジトリに書かない。`.env.example` は空。`.env` と `reports/` は `.gitignore` にある。レポートは `c:\Users\ryota\projects\gic-kit\reports` に書き、コミットしない。
 
-このディレクトリで直接実行できる。作業ディレクトリの `.env` に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` が無いときは、隣の `bodic` / `knowgic` / `playgic` のうち認証の入った `.env` を使う。出力先はキット本体から実行しても、サイトの `vendor/gic-kit` から実行しても、`c:\Users\ryota\projects\reports`。
+普段の実行は `scripts/bat/` の4バッチ、またはこのディレクトリでの `--all` / `--site`。`gic-kit/.env` に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` が揃っていれば、それを使う。キットに無いときは、隣の `bodic` / `knowgic` / `playgic` のうち認証の入った `.env` を予備として使う。出力先はキット本体から実行しても、サイトの `vendor/gic-kit` から実行しても、`c:\Users\ryota\projects\gic-kit\reports`。
 
 サイト名は `bodic`（`diet-tools.pages.dev`）、`knowgic`（`knowgic.pages.dev`）、`playgic`（`playgic.pages.dev`）。
 
-個別（`c:\Users\ryota\projects\reports\sites\<名前>\analytics-report.md`）:
+個別（`c:\Users\ryota\projects\gic-kit\reports\sites\<名前>\analytics-report.md`）:
 
 ```text
 python scripts/fetch-analytics.py --site bodic
@@ -129,7 +129,7 @@ python scripts/fetch-analytics.py --site knowgic
 python scripts/fetch-analytics.py --site playgic
 ```
 
-一括（`c:\Users\ryota\projects\reports\all\<名前>\analytics-report.md` と横並びの `c:\Users\ryota\projects\reports\all\analytics-report-3hosts.md`）:
+一括（`c:\Users\ryota\projects\gic-kit\reports\all\<名前>\analytics-report.md` と横並びの `c:\Users\ryota\projects\gic-kit\reports\all\analytics-report-3hosts.md`）:
 
 ```text
 python scripts/fetch-analytics.py --all
@@ -137,7 +137,7 @@ python scripts/fetch-analytics.py --all
 
 `--all` は訪問・PV・人気パス・参照元・デバイスを 24h / 7d で3サイト並べる。`--site` や `--host` とは同時に指定できない。
 
-サイト名が無いホストは `--host`。出力は `c:\Users\ryota\projects\reports\sites\<ホスト名>\analytics-report.md`（ドットはハイフン）。
+サイト名が無いホストは `--host`。出力は `c:\Users\ryota\projects\gic-kit\reports\sites\<ホスト名>\analytics-report.md`（ドットはハイフン）。
 
 ```text
 python scripts/fetch-analytics.py --host example.pages.dev
