@@ -1,8 +1,8 @@
-"""Playgic の入口。集計本体は gic-kit の fetch-analytics.py。
+r"""Playgic の入口。集計本体は gic-kit の fetch-analytics.py。
 
-引数なしは playgic（playgic.pages.dev）を reports/sites/playgic/ に書く。
-他サイトは --site bodic / --site knowgic。3サイト比較は --all（reports/all/）。
-`.env` と `reports/` はこのリポジトリを使う。無ければ隣サイトの認証を探す。
+引数なしは playgic（playgic.pages.dev）を c:\Users\ryota\projects\reports\sites\playgic\ に書く。
+他サイトは --site bodic / --site knowgic。3サイト比較は --all（c:\Users\ryota\projects\reports\all\）。
+`.env` はこのリポジトリを使う。無ければ隣サイトの認証を探す。入口がキットへ ROOT を渡しても、レポートはサイトリポジトリの reports/ に書かない。
 """
 
 import importlib.util
