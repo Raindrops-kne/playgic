@@ -1,6 +1,7 @@
 """Cloudflare Web Analytics の直近24時間と7日間を集計し、Markdownで書き出す。
 
-作業ディレクトリの `.env` と `reports/` を使う。認証が無いときは隣の bodic / knowgic / playgic を探す。
+作業ディレクトリの `.env` を使う。認証が無いときは隣の bodic / knowgic / playgic を探す。
+レポートの既定出力先は親フォルダ `projects/reports`。作業ディレクトリや各サイトの ROOT には依存しない。
 個別は --site bodic|knowgic|playgic（または --host）。一括比較は --all。
 個別は reports/sites/<名前>/、一括は reports/all/ に書き、混ぜない。
 Bodic / Knowgic / Playgic の scripts/fetch-analytics.py は、このファイルを呼ぶ薄い入口。
@@ -17,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 DEFAULT_HOST = ""
 DEFAULT_SITE = ""
 API_URL = "https://api.cloudflare.com/client/v4/graphql"
+FALLBACK_PROJECTS = r"c:\Users\ryota\projects"
 ROOT = ""
 ENV_PATH = ""
 JST = timezone(timedelta(hours=9))
@@ -130,16 +132,36 @@ def output_slug(host):
     return host.replace(".", "-")
 
 
+def projects_root(script_file=None):
+    cursor = os.path.dirname(os.path.abspath(script_file or __file__))
+    for _ in range(8):
+        try:
+            names = set(os.listdir(cursor))
+        except OSError:
+            names = set()
+        if "gic-kit" in names and names.intersection({"bodic", "knowgic", "playgic"}):
+            return cursor
+        parent = os.path.dirname(cursor)
+        if parent == cursor:
+            break
+        cursor = parent
+    return FALLBACK_PROJECTS
+
+
+def reports_root(script_file=None):
+    return os.path.join(projects_root(script_file), "reports")
+
+
 def default_output(root, host):
-    return os.path.join(root, "reports", "sites", output_slug(host), "analytics-report.md")
+    return os.path.join(reports_root(), "sites", output_slug(host), "analytics-report.md")
 
 
 def batch_site_output(root, host):
-    return os.path.join(root, "reports", "all", output_slug(host), "analytics-report.md")
+    return os.path.join(reports_root(), "all", output_slug(host), "analytics-report.md")
 
 
 def comparison_output(root):
-    return os.path.join(root, "reports", "all", "analytics-report-3hosts.md")
+    return os.path.join(reports_root(), "all", "analytics-report-3hosts.md")
 
 
 def env_search_bases(root, script_file):

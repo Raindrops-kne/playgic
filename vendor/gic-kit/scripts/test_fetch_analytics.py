@@ -9,6 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("fetch_analytics", ROOT / "scripts" / "fetch-analytics.py")
 analytics = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(analytics)
+PROJECTS = Path(analytics.projects_root())
+REPORTS = Path(analytics.reports_root())
+
+
+def normalized(path):
+    return str(path).replace("\\", "/")
 
 
 def sample_account():
@@ -35,8 +41,10 @@ class ResolveTests(unittest.TestCase):
             analytics.resolve_host(None, "")
         self.assertEqual(analytics.resolve_host("example.pages.dev", ""), "example.pages.dev")
         self.assertEqual(analytics.resolve_title("diet-tools.pages.dev", None, ""), "Bodic アクセスレポート")
-        output = analytics.default_output(str(ROOT), "example.pages.dev").replace("\\", "/")
-        self.assertTrue(output.endswith("reports/sites/example-pages-dev/analytics-report.md"))
+        output = normalized(analytics.default_output(str(ROOT), "example.pages.dev"))
+        self.assertTrue(output.endswith("projects/reports/sites/example-pages-dev/analytics-report.md"))
+        self.assertTrue(output.startswith(normalized(REPORTS) + "/"))
+        self.assertNotIn("/gic-kit/reports/", output)
 
     def test_cli_host_overrides_env(self):
         self.assertEqual(analytics.resolve_host("playgic.pages.dev", "knowgic.pages.dev"), "playgic.pages.dev")
@@ -46,8 +54,9 @@ class ResolveTests(unittest.TestCase):
     def test_env_host_and_custom_title(self):
         self.assertEqual(analytics.resolve_host(None, "example.pages.dev"), "example.pages.dev")
         self.assertEqual(analytics.resolve_title("example.pages.dev", None, "Example アクセスレポート"), "Example アクセスレポート")
-        output = analytics.default_output(str(ROOT), "playgic.pages.dev").replace("\\", "/")
-        self.assertTrue(output.endswith("reports/sites/playgic/analytics-report.md"))
+        output = normalized(analytics.default_output(str(ROOT), "playgic.pages.dev"))
+        self.assertTrue(output.endswith("projects/reports/sites/playgic/analytics-report.md"))
+        self.assertTrue(output.startswith(normalized(REPORTS) + "/"))
 
     def test_rejects_unsafe_host(self):
         for host in ("https://playgic.pages.dev", 'playgic.pages.dev" }', "play gic", "..pages.dev"):
@@ -59,8 +68,9 @@ class ResolveTests(unittest.TestCase):
             analytics.SISTER_HOSTS,
             ("diet-tools.pages.dev", "knowgic.pages.dev", "playgic.pages.dev"),
         )
-        comparison = analytics.comparison_output(str(ROOT)).replace("\\", "/")
-        self.assertTrue(comparison.endswith("reports/all/analytics-report-3hosts.md"))
+        comparison = normalized(analytics.comparison_output(str(ROOT)))
+        self.assertTrue(comparison.endswith("projects/reports/all/analytics-report-3hosts.md"))
+        self.assertTrue(comparison.startswith(normalized(REPORTS) + "/"))
         self.assertEqual(analytics.short_host_label("diet-tools.pages.dev"), "Bodic")
 
     def test_site_flag_and_separate_outputs(self):
@@ -76,12 +86,27 @@ class ResolveTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             analytics.reject_conflicting_mode(True, "bodic", None)
         root = str(ROOT)
-        single = analytics.default_output(root, "diet-tools.pages.dev").replace("\\", "/")
-        batch = analytics.batch_site_output(root, "knowgic.pages.dev").replace("\\", "/")
-        self.assertTrue(single.endswith("reports/sites/bodic/analytics-report.md"))
-        self.assertTrue(batch.endswith("reports/all/knowgic/analytics-report.md"))
+        site_root = str(PROJECTS / "bodic")
+        single = normalized(analytics.default_output(root, "diet-tools.pages.dev"))
+        batch = normalized(analytics.batch_site_output(root, "knowgic.pages.dev"))
+        site_single = normalized(analytics.default_output(site_root, "diet-tools.pages.dev"))
+        self.assertTrue(single.endswith("projects/reports/sites/bodic/analytics-report.md"))
+        self.assertTrue(batch.endswith("projects/reports/all/knowgic/analytics-report.md"))
+        self.assertEqual(single, site_single)
+        self.assertTrue(single.startswith(normalized(REPORTS) + "/"))
+        self.assertTrue(batch.startswith(normalized(REPORTS) + "/"))
+        self.assertNotIn("/gic-kit/reports/", single)
+        self.assertNotIn("/bodic/reports/", site_single)
         self.assertNotIn("/sites/", batch)
         self.assertNotIn("/all/", single)
+
+    def test_default_reports_follow_script_location(self):
+        kit_script = str(PROJECTS / "gic-kit" / "scripts" / "fetch-analytics.py")
+        vendor_script = str(PROJECTS / "bodic" / "vendor" / "gic-kit" / "scripts" / "fetch-analytics.py")
+        self.assertEqual(normalized(analytics.projects_root(kit_script)), normalized(PROJECTS))
+        self.assertEqual(normalized(analytics.projects_root(vendor_script)), normalized(PROJECTS))
+        self.assertEqual(normalized(analytics.reports_root(kit_script)), normalized(REPORTS))
+        self.assertEqual(normalized(analytics.reports_root(vendor_script)), normalized(REPORTS))
 
     def test_env_search_reaches_projects_from_worktree(self):
         root = os.path.join("C:\\", "Users", "ryota", "projects", "_analytics-cleanup", "bodic")
